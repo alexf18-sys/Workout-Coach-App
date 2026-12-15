@@ -64,7 +64,7 @@ export async function historyList(db: CoachDB): Promise<HistoryRow[]> {
   const [days, gyms] = await Promise.all([db.days.toArray(), db.gyms.toArray()]);
   return Promise.all(sessions.map(async (session) => ({
     session,
-    dayName: days.find((d) => d.id === session.dayId)?.name ?? 'Deleted day',
+    dayName: session.title ?? days.find((d) => d.id === session.dayId)?.name ?? 'Deleted day',
     gymName: gyms.find((g) => g.id === session.gymId)?.name,
     setCount: await db.setLogs.where('sessionId').equals(session.id).count(),
     minutes: Math.round((Date.parse(session.finishedAt!) - Date.parse(session.startedAt)) / 60000),

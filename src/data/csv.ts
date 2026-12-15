@@ -26,7 +26,7 @@ export async function setsCsv(db: CoachDB): Promise<string> {
   const rows = sets.map((s) => {
     const session = S.get(s.sessionId);
     return [
-      localStamp(s.loggedAt), D.get(session?.dayId ?? '')?.name ?? '', E.get(s.exerciseId)?.name ?? '',
+      localStamp(s.loggedAt), session?.title ?? D.get(session?.dayId ?? '')?.name ?? '', E.get(s.exerciseId)?.name ?? '',
       G.get(session?.gymId ?? '')?.name ?? '', s.weight, s.unit, s.reps, s.rir === 4 ? '4+' : s.rir,
       s.isWarmup ? 'yes' : 'no', s.note ?? '',
     ].map(cell).join(',');

@@ -8,11 +8,15 @@ export async function activeDays(db: CoachDB): Promise<Day[]> {
   return db.days.where('[programId+order]').between([program.id, -Infinity], [program.id, Infinity]).toArray();
 }
 
-/** The day after the last finished session's day, wrapping around; the first day if none. */
+/**
+ * The day after the last finished session's day, wrapping around; the first day if none.
+ * Workouts that aren't on a program day (imported ones) don't move the rotation.
+ */
 export async function nextDay(db: CoachDB): Promise<Day | undefined> {
   const days = await activeDays(db);
   if (days.length === 0) return undefined;
-  const finished = (await db.sessions.orderBy('startedAt').reverse().toArray()).find((s) => s.finishedAt);
+  const ids = new Set(days.map((d) => d.id));
+  const finished = (await db.sessions.orderBy('startedAt').reverse().toArray()).find((s) => s.finishedAt && ids.has(s.dayId));
   const lastIndex = finished ? days.findIndex((d) => d.id === finished.dayId) : -1;
   return days[(lastIndex + 1) % days.length];
 }
