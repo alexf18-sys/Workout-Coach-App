@@ -7,6 +7,7 @@ import BlockList from './BlockList';
 import { getSettings } from '../db/queries';
 import { decideEasyWeek, easyWeekActive, easyWeekSuggestion } from '../coach/queries';
 import Reviews from './Reviews';
+import Week from './Week';
 import type { GoalProfile } from '../db/types';
 import type { GeneratedPlan } from '../coach/generate';
 
@@ -52,6 +53,7 @@ export default function Today({ onOpenWorkout, onEditGoals, onReplan }: Props) {
       {coach?.easyUntil && easyWeekActive(coach.easyUntil, new Date()) && (
         <p className="easy small">Easy week until {dateFmt.format(new Date(coach.easyUntil))}: same weights, half the sets.</p>
       )}
+      <Week />
       <Reviews onEditGoals={onEditGoals} onReplan={onReplan} />
       {coach?.suggestion && (
         <section className="card suggestion" aria-label="Suggestion">

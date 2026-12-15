@@ -114,7 +114,7 @@ test('switching to kg converts the next target and the weight step', async ({ pa
   await page.getByRole('radio', { name: 'kg' }).click();
   // Next time this day comes round, bench starts at 135 lb ≈ 61.2 kg, rounded to the 2.5 kg step, and steps by 2.5.
   await page.getByRole('button', { name: 'Today' }).click();
-  await page.getByLabel('Day').selectOption({ label: 'Upper A (bench focus)' });
+  await page.getByLabel('Day', { exact: true }).selectOption({ label: 'Upper A (bench focus)' });
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByLabel('Weight (kg)', { exact: true })).toHaveValue('60');
   await page.getByRole('button', { name: 'More Weight (kg)' }).click();
