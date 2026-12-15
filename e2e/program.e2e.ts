@@ -12,13 +12,13 @@ test("picking a gym on Today swaps in that gym's machine version", async ({ page
 
   // Add a Downtown-only machine version of Lat pulldown, tagged heavy.
   await page.getByRole('tab', { name: 'Exercises' }).click();
-  await page.getByRole('button', { name: '+ New exercise' }).click();
+  await page.getByRole('button', { name: '+ Add your own' }).click();
   await page.getByLabel('Name').fill('Lat pulldown (Downtown plate machine)');
   await page.getByLabel('Movement').fill('Lat pulldown');
   await page.getByLabel('Gym').selectOption({ label: 'Downtown only' });
   await page.getByLabel('Weight step').fill('10');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Lat pulldown · Downtown only')).toBeVisible();
+  await expect(page.getByText('Lat pulldown · machine · Downtown only')).toBeVisible();
 
   // Default gym: the generic version.
   await page.getByRole('button', { name: 'Today' }).click();

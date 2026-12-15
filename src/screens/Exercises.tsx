@@ -4,33 +4,76 @@ import { db } from '../db/db';
 import type { Exercise, Muscle } from '../db/types';
 import { blankExercise, renameMovement } from '../program/edit';
 import { NumField } from './Program';
+import { CATALOG, type CatalogEntry } from '../coach/catalog';
 
 const MUSCLES: Muscle[] = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms', 'quads', 'hamstrings', 'glutes', 'calves', 'core'];
 const EQUIPMENT: Exercise['equipment'][] = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight'];
 
+/** A catalog movement that isn't in this phone's exercise list yet, ready to add. */
+function fromCatalog(c: CatalogEntry): Exercise {
+  return { ...blankExercise(c.movement), equipment: c.gear, increment: c.increment, primaryMuscles: c.primary,
+    secondaryMuscles: c.secondary, defaultRestSec: c.compound ? 90 : 60 };
+}
+
+export const formVideos = (movement: string) =>
+  `https://www.youtube.com/results?search_query=${encodeURIComponent(`${movement} exercise form`)}`;
+
 export default function ExercisesView() {
   const data = useLiveQuery(async () => ({ exercises: await db.exercises.toArray(), gyms: await db.gyms.toArray() }));
   const [editing, setEditing] = useState<Exercise>();
+  const [q, setQ] = useState('');
+  const [muscle, setMuscle] = useState<Muscle | ''>('');
+  const [gear, setGear] = useState<Exercise['equipment'] | ''>('');
   if (!data) return null;
   if (editing) return <ExerciseEditor initial={editing} {...data} onClose={() => setEditing(undefined)} />;
 
-  const sorted = [...data.exercises].sort((a, b) => a.movement.localeCompare(b.movement) || a.name.localeCompare(b.name));
+  const have = new Set(data.exercises.map((e) => e.movement.toLowerCase()));
+  const extra = CATALOG.filter((c) => !have.has(c.movement.toLowerCase())).map(fromCatalog);
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const match = (e: Exercise) => (!muscle || e.primaryMuscles.includes(muscle) || e.secondaryMuscles.includes(muscle))
+    && (!gear || e.equipment === gear)
+    && words.every((w) => [e.name, e.movement, e.equipment, ...e.primaryMuscles, ...e.secondaryMuscles].join(' ').toLowerCase().includes(w));
+  const byName = (a: Exercise, b: Exercise) => a.movement.localeCompare(b.movement) || a.name.localeCompare(b.name);
+  const mine = data.exercises.filter(match).sort(byName);
+  const more = extra.filter(match).sort(byName);
+  const row = (e: Exercise, added: boolean) => (
+    <li key={e.id} className="ex-row">
+      <button onClick={() => setEditing(e)} aria-label={added ? `Edit ${e.name}` : `Add ${e.name}`}>
+        <span className="history-day">{e.name}{e.isHeavy && <span className="tag">heavy</span>}</span>
+        <span className="muted small">
+          {[e.name !== e.movement ? e.movement : '', e.primaryMuscles.join(', '), e.equipment, e.gymId ? `${data.gyms.find((g) => g.id === e.gymId)?.name ?? 'gym'} only` : '']
+            .filter(Boolean).join(' · ')}
+        </span>
+      </button>
+      <a className="link video" href={formVideos(e.movement)} target="_blank" rel="noreferrer" aria-label={`Form videos for ${e.movement}`}>▶ Form</a>
+    </li>
+  );
+
   return (
     <>
-      <p className="muted small">Each machine version is its own exercise, tagged with its gym. Days plan the movement.</p>
-      <ul className="history">
-        {sorted.map((e) => (
-          <li key={e.id}>
-            <button onClick={() => setEditing(e)}>
-              <span className="history-day">{e.name}{e.isHeavy && <span className="tag">heavy</span>}</span>
-              <span className="muted small">
-                {e.movement}{e.gymId ? ` · ${data.gyms.find((g) => g.id === e.gymId)?.name ?? 'gym'} only` : ''} · {e.equipment} · +{e.increment} lb
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <button className="secondary wide" onClick={() => setEditing(blankExercise('New exercise'))}>+ New exercise</button>
+      <input type="search" className="search" aria-label="Search exercises or muscles" placeholder="Search exercises or muscles"
+        value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="filters">
+        <select aria-label="Muscle" value={muscle} onChange={(e) => setMuscle(e.target.value as Muscle | '')}>
+          <option value="">Any muscle</option>
+          {MUSCLES.map((m) => <option key={m} value={m}>{m}</option>)}
+        </select>
+        <select aria-label="Equipment filter" value={gear} onChange={(e) => setGear(e.target.value as Exercise['equipment'] | '')}>
+          <option value="">Any equipment</option>
+          {EQUIPMENT.map((m) => <option key={m} value={m}>{m}</option>)}
+        </select>
+      </div>
+      <p className="muted small">Your exercises ({mine.length}). Each machine version is its own exercise, tagged with its gym; days plan the movement.</p>
+      <ul className="history">{mine.map((e) => row(e, true))}</ul>
+      <button className="secondary wide" onClick={() => setEditing(blankExercise(q.trim() || 'New exercise'))}>+ Add your own</button>
+      {more.length > 0 && (
+        <>
+          <h3 className="sub-head">More to add ({more.length})</h3>
+          <p className="muted small">From the coach's catalog. Tap one to add it to your list.</p>
+          <ul className="history">{more.map((e) => row(e, false))}</ul>
+        </>
+      )}
+      {!mine.length && !more.length && <p className="muted">No exercises match.</p>}
     </>
   );
 }
@@ -59,6 +102,7 @@ function ExerciseEditor({ initial, exercises, gyms, onClose }: {
   return (
     <>
       <button className="link back" onClick={onClose}>‹ Exercises</button>
+      <a className="link" href={formVideos(ex.movement)} target="_blank" rel="noreferrer">▶ Watch form videos for {ex.movement}</a>
       <label className="stack"><span className="muted small">Name</span>
         <input aria-label="Name" value={ex.name} onChange={(e) => set({ name: e.target.value, ...(isNew ? { movement: e.target.value } : {}) })} />
       </label>

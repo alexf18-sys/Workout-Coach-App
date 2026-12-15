@@ -98,7 +98,7 @@ for (const scheme of ['dark', 'light'] as const) {
     await check(page, 'day editor');
     await page.getByRole('button', { name: /‹/ }).first().click();
     await page.getByRole('tab', { name: 'Exercises' }).click();
-    await page.getByRole('button', { name: '+ New exercise' }).click();
+    await page.getByRole('button', { name: '+ Add your own' }).click();
     await check(page, 'exercise editor');
   });
 }
