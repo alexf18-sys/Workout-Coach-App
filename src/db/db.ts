@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import type {
-  Day, Exercise, GoalProfile, Gym, PlanChange, Program, Session, SetLog, Settings,
+  BodyLog, Day, Exercise, GoalProfile, Gym, PlanChange, Program, Session, SetLog, Settings,
 } from './types';
 
 // Settings and GoalProfile are single records stored under a fixed key.
@@ -16,6 +16,7 @@ export class CoachDB extends Dexie {
   settings!: Table<Settings, string>;
   goalProfile!: Table<GoalProfile, string>;
   planChanges!: EntityTable<PlanChange, 'id'>;
+  bodyLogs!: EntityTable<BodyLog, 'date'>;
 
   constructor(name = 'workout-coach') {
     super(name);
@@ -30,6 +31,7 @@ export class CoachDB extends Dexie {
       goalProfile: '',
       planChanges: 'id, createdAt, status',
     });
+    this.version(2).stores({ bodyLogs: 'date' });
   }
 }
 

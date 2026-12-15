@@ -74,6 +74,35 @@ export interface Settings {
   lastWeeklyCheck?: string;  // Added: Monday of the week whose check was shown
   theme?: 'system' | 'light' | 'dark'; // Added (Milestone 8): defaults to following the phone
   programRevision?: number;  // Added: which starting program this phone has been given (see seed.ts)
+  body?: BodyTargets;        // Added: body log details and daily targets
+}
+
+/** Added: what the body log needs to estimate body fat, and the goal lines on its charts. Metric. */
+export interface BodyTargets {
+  sex?: 'm' | 'f';
+  heightCm?: number;
+  goalWeightKg?: number;
+  goalWaistCm?: number;
+  proteinG?: number;
+  steps?: number;
+  sleepH?: number;
+}
+
+/** Added: one day of the body log. Stored metric; shown in lb/in or kg/cm by Settings.unit. */
+export interface BodyLog {
+  date: string;              // YYYY-MM-DD, local day
+  weightKg?: number;
+  waistCm?: number;
+  neckCm?: number;
+  hipsCm?: number;
+  bodyFatPct?: number;       // typed or imported; otherwise estimated from tape measurements
+  sleepH?: number;
+  steps?: number;
+  restingHr?: number;
+  proteinG?: number;
+  kcalEaten?: number;
+  activeKcal?: number;
+  typed?: string[];          // fields the user typed in, which imports never overwrite
 }
 
 export interface GoalProfile {

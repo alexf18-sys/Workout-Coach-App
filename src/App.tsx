@@ -8,6 +8,7 @@ import Workout from './screens/Workout';
 import Finish from './screens/Finish';
 import History from './screens/History';
 import Progress from './screens/Progress';
+import Body from './screens/Body';
 import Onboarding from './screens/Onboarding';
 import PlanCompare from './screens/PlanCompare';
 import AfterWorkout from './screens/AfterWorkout';
@@ -18,10 +19,11 @@ import type { GeneratedPlan } from './coach/generate';
 import { getSettings } from './db/queries';
 import { useTheme } from './theme';
 
-type Tab = 'today' | 'history' | 'progress' | 'program' | 'settings';
+type Tab = 'today' | 'history' | 'body' | 'progress' | 'program' | 'settings';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'today', label: 'Today' },
   { id: 'history', label: 'History' },
+  { id: 'body', label: 'Body' },
   { id: 'progress', label: 'Progress' },
   { id: 'program', label: 'Program' },
 ];
@@ -78,6 +80,7 @@ export default function App() {
         {tab === 'today' && <Today onOpenWorkout={(id) => setWorkout({ id, screen: 'log' })}
           onEditGoals={editGoals} onReplan={(plan, reason) => setOverlay({ kind: 'compare', plan, reason })} />}
         {tab === 'history' && <History />}
+        {tab === 'body' && <Body />}
         {tab === 'progress' && <Progress />}
         {tab === 'program' && <ProgramScreen />}
         {tab === 'settings' && <SettingsScreen onEditGoals={() => editGoals(profile.value!)} />}

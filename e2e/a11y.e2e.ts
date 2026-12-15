@@ -43,6 +43,11 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.getByRole('button', { name: 'Progress' }).click();
     await expect(page.locator('.recharts-line')).toHaveCount(2);
     await check(page, 'progress');
+    await page.getByRole('button', { name: 'Body' }).click();
+    await page.getByLabel('Weight (lb)', { exact: true }).fill('180');
+    await page.getByRole('button', { name: 'Save check-in' }).click();
+    await expect(page.getByRole('img', { name: /Body weight/ })).toBeVisible();
+    await check(page, 'body');
     await page.getByRole('button', { name: 'Program' }).click();
     for (const tab of ['Days', 'Exercises', 'Gyms', 'Changes']) {
       await page.getByRole('tab', { name: tab }).click();

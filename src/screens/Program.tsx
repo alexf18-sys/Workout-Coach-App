@@ -66,9 +66,13 @@ function DayEditor({ dayId, onBack }: { dayId: string; onBack: () => void }) {
   const { day, movements } = data;
   if (!day) return null;
 
-  const save = (blocks: Block[]) => saveBlocks(db, day.id, blocks);
+  // Each edit reads the stored day first, so quick taps never undo each other.
+  const save = (edit: (blocks: Block[]) => Block[]) => db.transaction('rw', db.days, async () => {
+    const fresh = await db.days.get(day.id);
+    if (fresh) await saveBlocks(db, day.id, edit(fresh.blocks));
+  });
   const setItem = (bi: number, ii: number, patch: Partial<PlannedExercise>) =>
-    save(day.blocks.map((b, i) => (i !== bi ? b : { ...b, items: b.items.map((it, j) => (j === ii ? { ...it, ...patch } : it)) })));
+    save((blocks) => blocks.map((b, i) => (i !== bi ? b : { ...b, items: b.items.map((it, j) => (j === ii ? { ...it, ...patch } : it)) })));
 
   return (
     <>
@@ -83,25 +87,25 @@ function DayEditor({ dayId, onBack }: { dayId: string; onBack: () => void }) {
           <div className="card-head">
             <h2>Block {b.letter}</h2>
             <div className="icon-row">
-              <button aria-label={`Move block ${b.letter} up`} disabled={bi === 0} onClick={() => save(move(day.blocks, bi, -1))}>↑</button>
-              <button aria-label={`Move block ${b.letter} down`} disabled={bi === day.blocks.length - 1} onClick={() => save(move(day.blocks, bi, 1))}>↓</button>
-              <button aria-label={`Delete block ${b.letter}`} onClick={() => save(day.blocks.filter((_, i) => i !== bi))}>✕</button>
+              <button aria-label={`Move block ${b.letter} up`} disabled={bi === 0} onClick={() => save((bl) => move(bl, bi, -1))}>↑</button>
+              <button aria-label={`Move block ${b.letter} down`} disabled={bi === day.blocks.length - 1} onClick={() => save((bl) => move(bl, bi, 1))}>↓</button>
+              <button aria-label={`Delete block ${b.letter}`} onClick={() => save((bl) => bl.filter((_, i) => i !== bi))}>✕</button>
             </div>
           </div>
           {b.items.map((it, ii) => (
             <PlannedEditor key={ii} item={it} movements={movements}
               onChange={(patch) => setItem(bi, ii, patch)}
-              onRemove={() => save(day.blocks.map((x, i) => (i !== bi ? x : { ...x, items: x.items.filter((_, j) => j !== ii) })))} />
+              onRemove={() => save((bl) => bl.map((x, i) => (i !== bi ? x : { ...x, items: x.items.filter((_, j) => j !== ii) })))} />
           ))}
           {b.items.length < 3 && (
-            <button className="secondary wide" onClick={() => save(day.blocks.map((x, i) => (i !== bi ? x : { ...x, items: [...x.items, newPlanned(movements[0])] })))}>
+            <button className="secondary wide" onClick={() => save((bl) => bl.map((x, i) => (i !== bi ? x : { ...x, items: [...x.items, newPlanned(movements[0])] })))}>
               + Pair another exercise
             </button>
           )}
         </section>
       ))}
 
-      <button className="secondary wide" onClick={() => save([...day.blocks, { letter: '', items: [newPlanned(movements[0])], roundRestSec: 90 }])}>
+      <button className="secondary wide" onClick={() => save((bl) => [...bl, { letter: '', items: [newPlanned(movements[0])], roundRestSec: 90 }])}>
         + Add block
       </button>
       <button className="danger wide" onClick={async () => {

@@ -11,6 +11,7 @@ export interface Backup {
   tables: Record<ListTable, unknown[]>;
   settings?: Omit<Settings, 'anthropicApiKey'>;
   goalProfile?: unknown;
+  bodyLogs?: unknown[];      // Added with the body log; older backups don't have it
 }
 
 /** Every record, for moving to a new phone. The Anthropic API key is left out. */
@@ -20,7 +21,7 @@ export async function makeBackup(db: CoachDB, now = new Date()): Promise<Backup>
   const settings = await db.settings.get(SINGLETON);
   if (settings) delete settings.anthropicApiKey;
   return { app: 'workout-coach', version: 1, exportedAt: now.toISOString(), tables, settings,
-    goalProfile: await db.goalProfile.get(SINGLETON) };
+    goalProfile: await db.goalProfile.get(SINGLETON), bodyLogs: await db.bodyLogs.toArray() };
 }
 
 /** Replaces everything on this phone with the backup. Keeps this phone's API key. */
@@ -37,6 +38,7 @@ export async function restoreBackup(db: CoachDB, raw: unknown): Promise<{ sessio
     for (const t of LIST_TABLES) await db.table(t).bulkAdd(tables[t]);
     if (b.settings) await db.settings.put({ ...(b.settings as Settings), anthropicApiKey: key }, SINGLETON);
     if (b.goalProfile) await db.goalProfile.put(b.goalProfile as never, SINGLETON);
+    if (Array.isArray(b.bodyLogs)) await db.bodyLogs.bulkPut(b.bodyLogs as never[]);
   });
   return { sessions: tables.sessions.length, sets: tables.setLogs.length };
 }

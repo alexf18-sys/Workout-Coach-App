@@ -46,13 +46,14 @@ describe('JSON backup', () => {
   it('restores every record onto a fresh install, without the API key', async () => {
     await logSome();
     await db.settings.update(SINGLETON, { anthropicApiKey: 'sk-ant-secret', unit: 'kg' });
+    await db.bodyLogs.put({ date: '2026-12-01', weightKg: 80, typed: ['weightKg'] });
     const backup = JSON.parse(JSON.stringify(await makeBackup(db)));
     expect(JSON.stringify(backup)).not.toContain('sk-ant-secret');
 
     const fresh = new CoachDB(`t-${crypto.randomUUID()}`);
     await ensureSeeded(fresh);
     expect(await restoreBackup(fresh, backup)).toEqual({ sessions: 1, sets: 2 });
-    for (const t of ['gyms', 'exercises', 'programs', 'days', 'sessions', 'setLogs', 'planChanges']) {
+    for (const t of ['gyms', 'exercises', 'programs', 'days', 'sessions', 'setLogs', 'planChanges', 'bodyLogs']) {
       expect(await fresh.table(t).count()).toBe(await db.table(t).count());
     }
     expect((await fresh.settings.get(SINGLETON))?.unit).toBe('kg');
