@@ -270,3 +270,17 @@ select, input { background: var(--bg); border: 1px solid var(--line); border-rad
 .file-pick.disabled { opacity: 0.5; cursor: default; }
 .import-progress { width: 100%; margin-top: 8px; accent-color: var(--accent); }
 .csv-example { background: var(--bg); border-radius: 8px; padding: 8px 10px; font-size: 0.8125rem; overflow-x: auto; }
+
+/* People */
+.who { margin-left: auto; margin-right: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 0 14px; font-weight: 600; max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-list button[aria-current='true'] { color: var(--accent); font-weight: 600; }
+.people { list-style: none; margin: 0 0 8px; padding: 0; }
+.people li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.people input { flex: 1; min-width: 0; font-size: 16px; }
+.danger-text { color: var(--danger); }
+.add-person { display: flex; gap: 8px; }
+.add-person input { flex: 1; min-width: 0; font-size: 16px; }
+.standings { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.standings li { display: grid; grid-template-columns: 24px 1fr; gap: 0 10px; align-items: center; background: var(--bg); border-radius: 10px; padding: 8px 12px; }
+.standings li b { grid-row: span 2; font-size: 1.25rem; }
+.standings li.lead { outline: 2px solid var(--accent); }

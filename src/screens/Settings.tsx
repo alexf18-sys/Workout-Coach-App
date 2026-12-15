@@ -8,6 +8,7 @@ import { checkKey } from '../coach/claude';
 import { setsCsv } from '../data/csv';
 import { makeBackup, restoreBackup } from '../data/backup';
 import { saveFile, today } from '../data/download';
+import { PeopleCard } from './People';
 
 const REST_FIELDS: { key: keyof Settings; label: string }[] = [
   { key: 'transitionRestSec', label: 'Between paired exercises' },
@@ -29,6 +30,8 @@ export default function SettingsScreen({ onEditGoals }: { onEditGoals: () => voi
         <p className="muted small">Change your goals, days or equipment and see a new plan next to your current one.</p>
         <button className="secondary wide" onClick={onEditGoals}>Edit goals</button>
       </section>
+
+      <PeopleCard />
 
       <ClaudeKey value={s.anthropicApiKey} onSave={(k) => save({ anthropicApiKey: k || undefined })} />
 

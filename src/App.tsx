@@ -18,6 +18,7 @@ import type { GoalProfile } from './db/types';
 import type { GeneratedPlan } from './coach/generate';
 import { getSettings } from './db/queries';
 import { useTheme } from './theme';
+import { ProfileSwitcher } from './screens/People';
 
 type Tab = 'today' | 'history' | 'body' | 'progress' | 'program' | 'settings';
 const TABS: { id: Tab; label: string }[] = [
@@ -74,6 +75,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <h1>{title}</h1>
+        <ProfileSwitcher />
         <button className="icon-btn" aria-label="Settings" onClick={() => setTab('settings')}>⚙︎</button>
       </header>
       <main className="content">
