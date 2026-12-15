@@ -24,15 +24,15 @@ export default defineConfig({
         scope: base,
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#111315',
-        theme_color: '#111315',
+        background_color: '#1e2125',
+        theme_color: '#1e2125',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,woff2}'] },
     }),
   ],
 });

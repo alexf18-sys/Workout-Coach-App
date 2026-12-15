@@ -171,7 +171,7 @@ function WeightChart({ logs, unit, goal }: { logs: BodyLog[]; unit: Unit; goal?:
                 <Tooltip labelFormatter={(d) => fmtDay(String(d))} contentStyle={tipStyle} />
                 {goal !== undefined && <ReferenceLine y={goal} stroke="var(--muted)" strokeDasharray="4 3" />}
                 <Line dataKey="value" name="Weigh-in" stroke="none" dot={{ r: 2.5, fill: 'var(--chart-2)', fillOpacity: 0.5 }} isAnimationActive={false} />
-                <Line type="monotone" dataKey="avg" name="7-day average" stroke="var(--accent)" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line type="monotone" dataKey="avg" name="7-day average" stroke="var(--accent-ink)" strokeWidth={2} dot={false} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -196,7 +196,7 @@ function SimpleChart({ title, note, points, goal }: { title: string; note: strin
               <YAxis stroke="var(--muted)" fontSize={12} domain={['auto', 'auto']} />
               <Tooltip labelFormatter={(d) => fmtDay(String(d))} contentStyle={tipStyle} />
               {goal !== undefined && <ReferenceLine y={goal} stroke="var(--muted)" strokeDasharray="4 3" />}
-              <Line type="monotone" dataKey="value" name={title} stroke="var(--accent)" strokeWidth={2} dot={{ r: 2.5 }} isAnimationActive={false} />
+              <Line type="monotone" dataKey="value" name={title} stroke="var(--accent-ink)" strokeWidth={2} dot={{ r: 2.5 }} isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>

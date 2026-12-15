@@ -252,7 +252,7 @@ function Chips({ plan, counts, currentId, onPick, onAdd }: {
         return (
           <button key={i.exercise.id} onClick={() => onPick(i.exercise.id)}
             className={`chip${i.exercise.id === currentId ? ' current' : ''}${finished ? ' finished' : ''}`}>
-            <span className="chip-letter">{b.letter}</span> {i.exercise.name} {sets !== undefined ? `${n}/${sets}` : n}
+            <span className="chip-letter" data-l={b.letter}>{b.letter}</span> {i.exercise.name} {sets !== undefined ? `${n}/${sets}` : n}
           </button>
         );
       }))}

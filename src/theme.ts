@@ -7,7 +7,7 @@ const light = window.matchMedia?.('(prefers-color-scheme: light)');
 export function applyTheme(theme: Settings['theme'] = 'system') {
   const resolved = theme === 'system' ? (light?.matches ? 'light' : 'dark') : theme;
   document.documentElement.dataset.theme = resolved;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'light' ? '#f4f5f7' : '#111315');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'light' ? '#e9ebee' : '#1e2125');
 }
 
 export function useTheme(theme: Settings['theme']) {

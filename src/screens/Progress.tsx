@@ -119,7 +119,7 @@ function ExerciseChart() {
             <Tooltip labelFormatter={(d) => dayFmt.format(new Date(String(d)))}
               contentStyle={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 8 }} />
             <Legend wrapperStyle={{ fontSize: 12 }} />
-            <Line type="monotone" dataKey="top" name="Top weight" stroke="var(--accent)" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+            <Line type="monotone" dataKey="top" name="Top weight" stroke="var(--accent-ink)" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
             <Line type="monotone" dataKey="e1rm" name="Est. 1-rep max" stroke="var(--chart-2)" strokeWidth={2} dot={{ r: 3 }} strokeDasharray="4 3" isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
