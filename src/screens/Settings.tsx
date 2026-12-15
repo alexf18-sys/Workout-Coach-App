@@ -5,6 +5,9 @@ import { getSettings, updateSettings } from '../db/queries';
 import { easyWeekActive } from '../coach/queries';
 import type { Settings } from '../db/types';
 import { checkKey } from '../coach/claude';
+import { setsCsv } from '../data/csv';
+import { makeBackup, restoreBackup } from '../data/backup';
+import { saveFile, today } from '../data/download';
 
 const REST_FIELDS: { key: keyof Settings; label: string }[] = [
   { key: 'transitionRestSec', label: 'Between paired exercises' },
@@ -90,7 +93,7 @@ export default function SettingsScreen({ onEditGoals }: { onEditGoals: () => voi
         </section>
       )}
 
-      <p className="muted small">Export and import arrive in Milestone 7.</p>
+      <DataSection />
     </>
   );
 }
@@ -120,6 +123,46 @@ function ClaudeKey({ value, onSave }: { value?: string; onSave: (key: string) =>
         <button className="secondary" disabled={!draft.trim()} onClick={check}>Check key</button>
         {value && <button className="secondary" onClick={() => { setDraft(''); onSave(''); }}>Remove key</button>}
       </div>
+      {status && <p className="small" role="status">{status}</p>}
+    </section>
+  );
+}
+
+function DataSection() {
+  const [file, setFile] = useState<File>();
+  const [status, setStatus] = useState<string>();
+  async function restore() {
+    try {
+      const { sessions, sets } = await restoreBackup(db, JSON.parse(await file!.text()));
+      setStatus(`Restored ${sessions} workouts and ${sets} sets.`);
+    } catch (e) {
+      setStatus(e instanceof SyntaxError ? 'This file is not a Workout Coach backup.' : (e as Error).message);
+    }
+    setFile(undefined);
+  }
+  return (
+    <section className="card">
+      <h2>Your data</h2>
+      <p className="muted small">The spreadsheet has one row per set. The backup holds everything except your API key, for moving to a new phone.</p>
+      <button className="secondary wide" onClick={async () => saveFile(`workout-sets-${today()}.csv`, 'text/csv', await setsCsv(db))}>
+        Export sets (CSV)
+      </button>
+      <button className="secondary wide" onClick={async () => saveFile(`workout-backup-${today()}.json`, 'application/json',
+        JSON.stringify(await makeBackup(db)))}>Back up everything (JSON)</button>
+      <label className="secondary wide file-btn">
+        Restore from backup…
+        <input type="file" accept="application/json,.json" aria-label="Backup file"
+          onChange={(e) => { setFile(e.target.files?.[0]); setStatus(undefined); e.target.value = ''; }} />
+      </label>
+      {file && (
+        <div className="confirm" role="alertdialog" aria-label="Confirm restore">
+          <p className="small">Replace everything on this phone with {file.name}? This can't be undone.</p>
+          <div className="log-row">
+            <button className="primary compact" onClick={restore}>Replace</button>
+            <button className="secondary" onClick={() => setFile(undefined)}>Cancel</button>
+          </div>
+        </div>
+      )}
       {status && <p className="small" role="status">{status}</p>}
     </section>
   );
