@@ -4,6 +4,7 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 import { db } from '../db/db';
 import { getSettings, updateSettings } from '../db/queries';
 import type { BodyLog, BodyTargets, Unit } from '../db/types';
+import Import from './Import';
 import {
   bodyFatFor, cmFrom, cmTo, dayKey, kgFrom, kgTo, lengthUnit, saveBodyDay, sevenDayAverage, type BodyField,
 } from '../body/body';
@@ -69,6 +70,7 @@ export default function Body() {
       </section>
       <Recent logs={logs} unit={u} />
       <Targets targets={t} unit={u} />
+      <Import unit={u} />
     </>
   );
 }

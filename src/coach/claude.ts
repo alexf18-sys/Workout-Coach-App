@@ -65,7 +65,7 @@ export function describeTraining(data: CoachData): string {
     const byEx = new Map<string, typeof sets>();
     for (const x of sets) byEx.set(x.exerciseId, [...(byEx.get(x.exerciseId) ?? []), x]);
     const minutes = s.finishedAt ? Math.round((Date.parse(s.finishedAt) - Date.parse(s.startedAt)) / 60000) : '?';
-    lines.push(`${s.startedAt.slice(0, 10)} ${data.days.find((d) => d.id === s.dayId)?.name ?? ''} (${minutes} min): ` +
+    lines.push(`${s.startedAt.slice(0, 10)} ${s.title ?? data.days.find((d) => d.id === s.dayId)?.name ?? ''} (${minutes} min): ` +
       [...byEx].map(([id, xs]) => `${name(id)} ${xs.map((x) => `${x.weight}x${x.reps}@${x.rir}RIR${x.note ? ` "${x.note}"` : ''}`).join(', ')}`).join('; '));
   }
   const week = data.sets.filter((s) => Date.parse(s.loggedAt) >= since + 7 * 24 * 3600 * 1000);

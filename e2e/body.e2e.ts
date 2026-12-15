@@ -15,7 +15,7 @@ test('a daily check-in fills the body charts, and estimates body fat', async ({ 
   await page.getByLabel('Neck (in)', { exact: true }).fill('15');
   await page.getByLabel('Steps', { exact: true }).fill('9000');
   await page.getByRole('button', { name: 'Save check-in' }).click();
-  await expect(page.getByRole('status')).toHaveText('Saved today.');
+  await expect(page.getByRole('status').first()).toHaveText('Saved today.');
 
   await expect(page.getByRole('img', { name: 'Body weight: 1 weigh-ins, 7-day average 180.4 lb' })).toBeVisible();
   await expect(page.getByText('goal 175 lb')).toBeVisible();
@@ -31,4 +31,24 @@ test('a daily check-in fills the body charts, and estimates body fat', async ({ 
 
   await page.getByRole('button', { name: /^Delete / }).click();
   await expect(page.locator('.body-list')).toHaveCount(0);
+});
+
+test('imports a daily CSV and a Strong workout CSV', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Body' }).click();
+  const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  await page.locator('input[type=file]').nth(1).setInputFiles({ name: 'scale.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(`Date,Weight,Steps\n${day},181.2,10500\n`) });
+  await expect(page.getByRole('status').last()).toHaveText('Imported 1 day of body data.');
+  await expect(page.locator('.body-list')).toContainText('181.2 lb · 10,500 steps');
+
+  await page.locator('input[type=file]').nth(1).setInputFiles({ name: 'strong.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(`Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps\n${day} 18:00:00,Push day,45m,Bench Press,1,135,8\n`) });
+  await expect(page.getByRole('status').last()).toHaveText('Imported 1 workout (1 sets).');
+  await page.getByRole('button', { name: 'History' }).click();
+  await expect(page.getByText('Push day')).toBeVisible();
+  await expect(page.getByText(/45 min · 1 sets/)).toBeVisible();
+  // The rotation still starts at the program's first day.
+  await page.getByRole('button', { name: 'Today' }).click();
+  await expect(page.getByRole('heading', { name: 'Upper A (bench focus)' })).toBeVisible();
 });

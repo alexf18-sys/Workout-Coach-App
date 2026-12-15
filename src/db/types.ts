@@ -42,6 +42,7 @@ export interface Session {
   startedAt: string;         // ISO timestamp
   finishedAt?: string;       // set only when the user taps Finish
   notes?: string;
+  title?: string;            // Added: name of a workout that isn't a program day (imported); its dayId is ''
 }
 
 export interface SetLog {
