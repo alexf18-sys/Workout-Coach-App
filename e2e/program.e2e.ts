@@ -31,7 +31,7 @@ test("picking a gym on Today swaps in that gym's machine version", async ({ page
 
   // Downtown: the machine version, with its own weight step.
   await page.getByRole('button', { name: 'Today' }).click();
-  await page.getByLabel('Day').selectOption({ label: 'Upper A (bench focus)' });
+  await page.getByLabel('Day', { exact: true }).selectOption({ label: 'Upper A (bench focus)' });
   await page.getByLabel('Gym', { exact: true }).selectOption({ label: 'Downtown' });
   await page.getByRole('button', { name: 'Start' }).click();
   await page.locator('.chip', { hasText: 'Downtown plate machine' }).click();

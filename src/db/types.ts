@@ -77,6 +77,8 @@ export interface Settings {
   theme?: 'system' | 'light' | 'dark'; // Added (Milestone 8): defaults to following the phone
   programRevision?: number;  // Added: which starting program this phone has been given (see seed.ts)
   body?: BodyTargets;        // Added: body log details and daily targets
+  trainingDays?: number[];   // Added: weekdays the lifter plans to train, 0 = Monday; defaults from days per week
+  skippedDays?: string[];    // Added: YYYY-MM-DD days marked "Can't go today"
 }
 
 /** Added: what the body log needs to estimate body fat, and the goal lines on its charts. Metric. */
