@@ -205,3 +205,11 @@ select, input { background: var(--bg); border: 1px solid var(--line); border-rad
 .change-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .change-row:last-child { border-bottom: 0; }
 .status-accepted { color: var(--accent); }
+.file-btn { display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; }
+.file-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.file-btn:focus-within { outline: 2px solid var(--accent); }
+.confirm { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.stats dt { font-size: 0.75rem; color: var(--muted); }
+.stats dd { margin: 2px 0 0; font-weight: 600; font-size: 0.9rem; }
+.chart { width: 100%; height: 220px; }

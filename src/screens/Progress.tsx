@@ -2,7 +2,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { getSettings } from '../db/queries';
 import type { Muscle, SetLog } from '../db/types';
+import { useState } from 'react';
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { bestSet, e1rm, weekStart, weeklySetsPerMuscle } from '../coach/progression';
+import { exerciseSeries, type Point } from '../coach/series';
 
 const MUSCLES: Muscle[] = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms', 'quads', 'hamstrings', 'glutes', 'calves', 'core'];
 const TARGET = 10;
@@ -69,7 +72,54 @@ export default function Progress() {
           </tbody>
         </table>
       </section>
-      <p className="muted small">Charts per exercise arrive in Milestone 7.</p>
+      <ExerciseChart />
     </>
+  );
+}
+
+const dayFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+
+/** Per exercise: top working weight and estimated 1-rep max per session, across all gym versions. */
+function ExerciseChart() {
+  const [picked, setPicked] = useState<string>();
+  const data = useLiveQuery(async () => {
+    const [exercises, sets, settings] = await Promise.all([db.exercises.toArray(), db.setLogs.toArray(), getSettings(db)]);
+    const movementOf = new Map(exercises.map((e) => [e.id, e.movement]));
+    const logged = [...new Set(sets.filter((s) => !s.isWarmup).map((s) => movementOf.get(s.exerciseId)).filter((m): m is string => !!m))].sort();
+    const movement = picked && logged.includes(picked) ? picked : logged.find((m) => settings.mainLifts.includes(m)) ?? logged[0];
+    const series = movement ? exerciseSeries(sets.filter((s) => movementOf.get(s.exerciseId) === movement), settings.unit) : undefined;
+    return { logged, movement, series, unit: settings.unit };
+  }, [picked]);
+  if (!data) return null;
+  if (!data.series) return <section className="card"><h2>Progress per exercise</h2><p className="muted small">Log a workout to see charts here.</p></section>;
+  const { series, unit } = data;
+  const fmt = (p: Point) => `${p.top} ${unit} · ${dayFmt.format(new Date(p.date))}`;
+
+  return (
+    <section className="card">
+      <h2>Progress per exercise</h2>
+      <select aria-label="Exercise" value={data.movement} onChange={(e) => setPicked(e.target.value)}>
+        {data.logged.map((m) => <option key={m} value={m}>{m}</option>)}
+      </select>
+      <dl className="stats">
+        <div><dt>Latest</dt><dd>{fmt(series.latest)}</dd></div>
+        <div><dt>Best (est. 1-rep max)</dt><dd>{series.best.e1rm} {unit}</dd></div>
+        <div><dt>Change since first</dt><dd>{series.change > 0 ? '+' : ''}{series.change} {unit}</dd></div>
+      </dl>
+      <div className="chart" role="img" aria-label={`${data.movement}: ${series.points.length} sessions, latest ${fmt(series.latest)}`}>
+        <ResponsiveContainer width="100%" height={220}>
+          <LineChart data={series.points} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+            <CartesianGrid stroke="var(--line)" vertical={false} />
+            <XAxis dataKey="date" tickFormatter={(d: string) => dayFmt.format(new Date(d))} stroke="var(--muted)" fontSize={12} minTickGap={24} />
+            <YAxis stroke="var(--muted)" fontSize={12} domain={['auto', 'auto']} />
+            <Tooltip labelFormatter={(d) => dayFmt.format(new Date(String(d)))}
+              contentStyle={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 8 }} />
+            <Legend wrapperStyle={{ fontSize: 12 }} />
+            <Line type="monotone" dataKey="top" name="Top weight" stroke="var(--accent)" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+            <Line type="monotone" dataKey="e1rm" name="Est. 1-rep max" stroke="#7aa7ff" strokeWidth={2} dot={{ r: 3 }} strokeDasharray="4 3" isAnimationActive={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </section>
   );
 }
