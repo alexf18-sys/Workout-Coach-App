@@ -48,7 +48,7 @@ test('a session is saved only after Finish, with edits from the review screen', 
   await expect(page.getByText('Upper A (bench focus)')).toBeVisible();
   await expect(page.getByText('1 sets')).toBeVisible();
   await page.getByRole('button', { name: 'Today' }).click();
-  await expect(page.getByText('Lower A (squat focus)')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lower A (squat focus)' })).toBeVisible();
 });
 
 test('History lets you edit and delete a saved set', async ({ page }) => {
