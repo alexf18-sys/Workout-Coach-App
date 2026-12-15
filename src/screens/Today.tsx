@@ -6,10 +6,19 @@ import { openSession, startSession } from '../workout/session';
 import BlockList from './BlockList';
 import { getSettings } from '../db/queries';
 import { decideEasyWeek, easyWeekActive, easyWeekSuggestion } from '../coach/queries';
+import Reviews from './Reviews';
+import type { GoalProfile } from '../db/types';
+import type { GeneratedPlan } from '../coach/generate';
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
-export default function Today({ onOpenWorkout }: { onOpenWorkout: (sessionId: string) => void }) {
+interface Props {
+  onOpenWorkout: (sessionId: string) => void;
+  onEditGoals: (profile: GoalProfile) => void;
+  onReplan: (plan: GeneratedPlan, reason: string) => void;
+}
+
+export default function Today({ onOpenWorkout, onEditGoals, onReplan }: Props) {
   const next = useLiveQuery(() => nextDay(db));
   const days = useLiveQuery(() => activeDays(db));
   const [dayId, setDayId] = useState<string>();
@@ -43,6 +52,7 @@ export default function Today({ onOpenWorkout }: { onOpenWorkout: (sessionId: st
       {coach?.easyUntil && easyWeekActive(coach.easyUntil, new Date()) && (
         <p className="easy small">Easy week until {dateFmt.format(new Date(coach.easyUntil))}: same weights, half the sets.</p>
       )}
+      <Reviews onEditGoals={onEditGoals} onReplan={onReplan} />
       {coach?.suggestion && (
         <section className="card suggestion" aria-label="Suggestion">
           <h2>Time for an easy week?</h2>

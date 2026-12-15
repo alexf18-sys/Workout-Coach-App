@@ -8,7 +8,7 @@ import BlockList from './BlockList';
 import ExercisesView from './Exercises';
 import GymsView from './Gyms';
 
-type View = 'days' | 'exercises' | 'gyms';
+type View = 'days' | 'exercises' | 'gyms' | 'changes';
 
 export default function ProgramScreen() {
   const [view, setView] = useState<View>('days');
@@ -17,8 +17,8 @@ export default function ProgramScreen() {
   if (editingDay) return <DayEditor dayId={editingDay} onBack={() => setEditingDay(undefined)} />;
   return (
     <>
-      <div className="segmented three" role="tablist">
-        {(['days', 'exercises', 'gyms'] as const).map((v) => (
+      <div className="segmented four" role="tablist">
+        {(['days', 'exercises', 'gyms', 'changes'] as const).map((v) => (
           <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'active' : ''} onClick={() => setView(v)}>
             {v[0].toUpperCase() + v.slice(1)}
           </button>
@@ -27,6 +27,7 @@ export default function ProgramScreen() {
       {view === 'days' && <DaysView onEdit={setEditingDay} />}
       {view === 'exercises' && <ExercisesView />}
       {view === 'gyms' && <GymsView />}
+      {view === 'changes' && <ChangesView />}
     </>
   );
 }
@@ -156,3 +157,23 @@ export function NumField({ label, value, blank, decimal, onChange }: {
   );
 }
 
+
+/** Every suggestion the coach made, with its reason and what was decided. */
+function ChangesView() {
+  const changes = useLiveQuery(async () => (await db.planChanges.toArray()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+  if (!changes) return null;
+  if (!changes.length) return <p className="muted small">No suggestions yet. They show up here with the reason and your answer.</p>;
+  return (
+    <section className="card">
+      {changes.map((c) => (
+        <div key={c.id} className="change-row">
+          <p className="small"><strong>{c.trigger}</strong></p>
+          <p className="small">{c.proposal}</p>
+          <p className={`muted small status-${c.status}`}>
+            {c.status === 'accepted' ? 'Accepted' : c.status === 'skipped' ? 'Skipped' : 'Pending'} · {new Date(c.decidedAt ?? c.createdAt).toLocaleDateString()}
+          </p>
+        </div>
+      ))}
+    </section>
+  );
+}

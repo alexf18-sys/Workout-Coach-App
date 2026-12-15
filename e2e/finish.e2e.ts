@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { open } from './helpers';
 
 const chip = (page: Page, name: string) => page.locator('.chip', { hasText: name });
 
 async function logTwoSets(page: Page) {
-  await page.goto('/');
+  await open(page);
   await page.getByRole('button', { name: 'Start' }).click();
   await page.getByLabel('Weight (lb)', { exact: true }).fill('135');
   await page.getByRole('button', { name: 'Log set' }).click();

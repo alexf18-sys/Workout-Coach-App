@@ -68,7 +68,9 @@ export interface Settings {
   compoundRestSec: number;   // default 90
   heavyRestSec: number;      // default 150 (2–3 min)
   // Added for progression (Milestone 5):
-  mainLifts: string[];       // movements in the monthly check and stall watch (user picks 5–6)
+  mainLifts: string[];
+  anthropicApiKey?: string;  // Added (Milestone 6): the lifter's own key for the Claude coach; stays on this phone
+  lastWeeklyCheck?: string;  // Added: Monday of the week whose check was shown       // movements in the monthly check and stall watch (user picks 5–6)
   easyWeekUntil?: string;    // ISO time; while in the future, days run at half the sets
 }
 
@@ -79,6 +81,9 @@ export interface GoalProfile {
   daysPerWeek: number;
   minutesPerSession: number;
   gymIds: string[];
+  // Added: what's available ("Where they train and what's there"); bodyweight is always allowed.
+  equipment: ('barbell' | 'dumbbell' | 'cable' | 'machine')[];
+  maxDumbbell?: number;
   avoid: { area: string; note?: string }[];
   likes: string[];           // movement names
   dislikes: string[];
@@ -96,4 +101,14 @@ export interface PlanChange {
   proposal: string;
   status: 'pending' | 'accepted' | 'skipped';
   decidedAt?: string;
+  action?: PlanAction;       // Added: what Accept does to the plan
 }
+
+/** Added: the concrete edit behind a suggestion, applied only when the user taps Accept. */
+export type PlanAction =
+  | { type: 'swap'; movement: string; to: string }
+  | { type: 'set-reps'; movement: string; repMin: number; repMax: number }
+  | { type: 'add-set'; movement: string }
+  | { type: 'remove-set'; movement: string }
+  | { type: 'easy-week' }
+  | { type: 'none' };
