@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { open } from './helpers';
 
 const chip = (page: Page, name: string) => page.locator('.chip', { hasText: name });
 const weight = (page: Page) => page.getByLabel('Weight (lb)', { exact: true });
 const reps = (page: Page) => page.getByLabel('Reps', { exact: true });
 
 test('a warm-up does not count, then hitting the top of the range adds weight next time', async ({ page }) => {
-  await page.goto('/');
+  await open(page);
   await page.getByRole('button', { name: 'Start' }).click();
 
   // Warm-up: logged and marked, but the plan count stays at 0 and we stay on bench.

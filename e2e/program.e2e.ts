@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { open } from './helpers';
 
 test("picking a gym on Today swaps in that gym's machine version", async ({ page }) => {
-  await page.goto('/');
+  await open(page);
   await page.getByRole('button', { name: 'Program' }).click();
 
   // Add a second gym.
@@ -40,7 +41,7 @@ test("picking a gym on Today swaps in that gym's machine version", async ({ page
 });
 
 test('edits a day: rename, add a block, reorder days', async ({ page }) => {
-  await page.goto('/');
+  await open(page);
   await page.getByRole('button', { name: 'Program' }).click();
   await page.getByRole('button', { name: 'Edit Upper A (bench focus)' }).click();
   await page.getByLabel('Day name').fill('Push day');

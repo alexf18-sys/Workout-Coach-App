@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { open } from './helpers';
 
 const chip = (page: Page, name: string) => page.locator('.chip', { hasText: name });
 const timer = (page: Page) => page.getByRole('timer');
@@ -8,7 +9,7 @@ const seconds = async (page: Page) => {
 };
 
 test('logs a full superset with auto-advance and rest timers', async ({ page }) => {
-  await page.goto('/');
+  await open(page);
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByRole('heading', { name: 'Bench press' })).toBeVisible();
 
@@ -49,7 +50,7 @@ test('logs a full superset with auto-advance and rest timers', async ({ page }) 
 });
 
 test('undo removes the last set and restores its values', async ({ page }) => {
-  await page.goto('/');
+  await open(page);
   await page.getByRole('button', { name: 'Start' }).click();
   await page.getByLabel('Weight (lb)', { exact: true }).fill('100');
   await page.getByRole('radio', { name: '0' }).click();
@@ -68,7 +69,7 @@ test('undo removes the last set and restores its values', async ({ page }) => {
 
 test('flashes Go when the rest ends', async ({ page }) => {
   await page.clock.install();
-  await page.goto('/');
+  await open(page);
   await page.getByRole('button', { name: 'Start' }).click();
   await page.getByRole('button', { name: 'Log set' }).click();
   await expect(timer(page)).toBeVisible();

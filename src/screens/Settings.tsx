@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { getSettings, updateSettings } from '../db/queries';
 import { easyWeekActive } from '../coach/queries';
 import type { Settings } from '../db/types';
+import { checkKey } from '../coach/claude';
 
 const REST_FIELDS: { key: keyof Settings; label: string }[] = [
   { key: 'transitionRestSec', label: 'Between paired exercises' },
@@ -11,7 +13,7 @@ const REST_FIELDS: { key: keyof Settings; label: string }[] = [
   { key: 'heavyRestSec', label: 'After heavy sets' },
 ];
 
-export default function SettingsScreen() {
+export default function SettingsScreen({ onEditGoals }: { onEditGoals: () => void }) {
   const s = useLiveQuery(() => getSettings(db));
   const movements = useLiveQuery(async () => [...new Set((await db.exercises.toArray()).map((e) => e.movement))].sort());
   if (!s || !movements) return null;
@@ -19,6 +21,14 @@ export default function SettingsScreen() {
 
   return (
     <>
+      <section className="card">
+        <h2>Goals</h2>
+        <p className="muted small">Change your goals, days or equipment and see a new plan next to your current one.</p>
+        <button className="secondary wide" onClick={onEditGoals}>Edit goals</button>
+      </section>
+
+      <ClaudeKey value={s.anthropicApiKey} onSave={(k) => save({ anthropicApiKey: k || undefined })} />
+
       <section className="card">
         <h2>Units</h2>
         <div className="segmented" role="radiogroup" aria-label="Units">
@@ -82,5 +92,35 @@ export default function SettingsScreen() {
 
       <p className="muted small">Export and import arrive in Milestone 7.</p>
     </>
+  );
+}
+
+function ClaudeKey({ value, onSave }: { value?: string; onSave: (key: string) => void }) {
+  const [draft, setDraft] = useState(value ?? '');
+  const [status, setStatus] = useState<string>();
+  async function check() {
+    setStatus('Checking…');
+    try { await checkKey(draft.trim()); setStatus('Key works.'); }
+    catch (e) { setStatus(`That didn't work: ${e instanceof Error ? e.message : String(e)}`); }
+  }
+  return (
+    <section className="card">
+      <h2>Claude coach</h2>
+      <p className="muted small">
+        With an Anthropic API key, Claude writes the weekly check. The key stays on this phone and is sent only to Anthropic.
+        Without one, the built-in rules do the check.
+      </p>
+      <label className="field">
+        <span>Anthropic API key</span>
+        <input type="password" autoComplete="off" spellCheck={false} value={draft} placeholder="sk-ant-…"
+          onChange={(e) => { setDraft(e.target.value); setStatus(undefined); }}
+          onBlur={() => onSave(draft.trim())} />
+      </label>
+      <div className="log-row">
+        <button className="secondary" disabled={!draft.trim()} onClick={check}>Check key</button>
+        {value && <button className="secondary" onClick={() => { setDraft(''); onSave(''); }}>Remove key</button>}
+      </div>
+      {status && <p className="small" role="status">{status}</p>}
+    </section>
   );
 }
