@@ -11,6 +11,7 @@ import { idle, start } from '../workout/timer';
 import { useTimer } from '../workout/useTimer';
 import { beep, primeSound, useWakeLock, vibrate } from '../workout/device';
 import RestTimer from '../workout/RestTimer';
+import { setsInUnit, stepIn } from '../coach/series';
 
 type Rir = SetLog['rir'];
 interface Draft { weight: number; reps: number; rir: Rir; note: string; isWarmup: boolean; }
@@ -21,11 +22,16 @@ export default function Workout({ sessionId, onExit, onFinish }: { sessionId: st
     const session = await db.sessions.get(sessionId);
     const day = session && await db.days.get(session.dayId);
     if (!session || !day) return undefined;
-    const exercises = await db.exercises.toArray();
-    const sets = await sessionSets(db, sessionId);
+    const settings = await getSettings(db);
+    // Everything in the chosen unit, so targets carry over after switching between lb and kg.
+    const exercises = (await db.exercises.toArray()).map((e) => ({ ...e, increment: stepIn(e.increment, settings.unit) }));
+    const step = new Map(exercises.map((e) => [e.id, e.increment]));
+    const sets = (await sessionSets(db, sessionId)).map((s) => setsInUnit([s], settings.unit, step.get(s.exerciseId) ?? 1)[0]);
     const history: Record<string, SessionSets[]> = {};
-    for (const e of exercises) history[e.id] = await exerciseHistory(db, e.id, sessionId);
-    return { session, day, exercises, sets, history, settings: await getSettings(db) };
+    for (const e of exercises) {
+      history[e.id] = (await exerciseHistory(db, e.id, sessionId)).map((ss) => setsInUnit(ss, settings.unit, e.increment));
+    }
+    return { session, day, exercises, sets, history, settings };
   }, [sessionId]);
 
   if (!data) return null;

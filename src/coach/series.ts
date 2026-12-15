@@ -29,3 +29,12 @@ export function exerciseSeries(sets: SetLog[], unit: Unit): Summary | undefined 
   const best = points.reduce((b, p) => (p.e1rm > b.e1rm ? p : b));
   return { latest: points.at(-1)!, best, change: round1(points.at(-1)!.e1rm - points[0].e1rm), points };
 }
+
+/** Weight steps are stored in lb. In kg they are halved: 5 lb → 2.5 kg, 10 lb → 5 kg. */
+export const stepIn = (incrementLb: number, unit: Unit) => (unit === 'kg' ? incrementLb / 2 : incrementLb);
+
+/** Sets shown in the chosen unit, rounded to the exercise's step, so targets work after switching lb and kg. */
+export function setsInUnit(sets: SetLog[], unit: Unit, step: number): SetLog[] {
+  return sets.map((s) => (s.unit === unit ? s
+    : { ...s, unit, weight: Math.round(toUnit(s.weight, s.unit, unit) / step) * step }));
+}

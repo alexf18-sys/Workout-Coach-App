@@ -90,3 +90,14 @@ describe('exercise series', () => {
     expect(exerciseSeries([set('1', 'A', 100, 5, '2026-11-01T10:00:00Z', { isWarmup: true })], 'lb')).toBeUndefined();
   });
 });
+
+describe('lb and kg', () => {
+  it('halves weight steps in kg and converts past sets to the chosen unit, rounded to the step', async () => {
+    const { stepIn, setsInUnit } = await import('../coach/series');
+    expect(stepIn(5, 'kg')).toBe(2.5);
+    expect(stepIn(5, 'lb')).toBe(5);
+    const s: SetLog = { id: '1', sessionId: 'A', exerciseId: 'x', setIndex: 0, weight: 135, reps: 8, unit: 'lb', rir: 2, isWarmup: false, loggedAt: '' };
+    expect(setsInUnit([s], 'kg', 2.5)[0]).toMatchObject({ weight: 60, unit: 'kg' });
+    expect(setsInUnit([s], 'lb', 5)[0]).toBe(s);
+  });
+});

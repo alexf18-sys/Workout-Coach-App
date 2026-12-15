@@ -15,6 +15,8 @@ import { loadCoachData } from './coach/changes';
 import { afterWorkoutNote, type Suggestion } from './coach/triggers';
 import type { GoalProfile } from './db/types';
 import type { GeneratedPlan } from './coach/generate';
+import { getSettings } from './db/queries';
+import { useTheme } from './theme';
 
 type Tab = 'today' | 'history' | 'progress' | 'program' | 'settings';
 const TABS: { id: Tab; label: string }[] = [
@@ -35,6 +37,7 @@ export default function App() {
   const [overlay, setOverlay] = useState<Overlay>();
   const [firstRun, setFirstRun] = useState<'unknown' | 'active' | 'done'>('unknown');
   const profile = useLiveQuery(async () => ({ value: await db.goalProfile.get(SINGLETON) }));
+  useTheme(useLiveQuery(() => getSettings(db))?.theme);
   const title = tab === 'settings' ? 'Settings' : TABS.find((t) => t.id === tab)!.label;
   const close = () => setOverlay(undefined);
 

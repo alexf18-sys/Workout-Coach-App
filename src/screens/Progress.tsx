@@ -42,7 +42,7 @@ export default function Progress() {
             return (
               <div key={m} className="bar-row">
                 <span className="bar-label">{m}</span>
-                <div className="bar-track" aria-label={`${m}: ${n} sets`}>
+                <div className="bar-track" role="img" aria-label={`${m}: ${n} sets`}>
                   <div className={`bar-fill${n >= TARGET ? ' met' : ''}`} style={{ width: `${(n / max) * 100}%` }} />
                   <div className="bar-line" style={{ left: `${(TARGET / max) * 100}%` }} />
                 </div>
@@ -116,7 +116,7 @@ function ExerciseChart() {
               contentStyle={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 8 }} />
             <Legend wrapperStyle={{ fontSize: 12 }} />
             <Line type="monotone" dataKey="top" name="Top weight" stroke="var(--accent)" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
-            <Line type="monotone" dataKey="e1rm" name="Est. 1-rep max" stroke="#7aa7ff" strokeWidth={2} dot={{ r: 3 }} strokeDasharray="4 3" isAnimationActive={false} />
+            <Line type="monotone" dataKey="e1rm" name="Est. 1-rep max" stroke="var(--chart-2)" strokeWidth={2} dot={{ r: 3 }} strokeDasharray="4 3" isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

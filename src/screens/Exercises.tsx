@@ -24,7 +24,7 @@ export default function ExercisesView() {
             <button onClick={() => setEditing(e)}>
               <span className="history-day">{e.name}{e.isHeavy && <span className="tag">heavy</span>}</span>
               <span className="muted small">
-                {e.movement}{e.gymId ? ` · ${data.gyms.find((g) => g.id === e.gymId)?.name ?? 'gym'} only` : ''} · {e.equipment} · +{e.increment}
+                {e.movement}{e.gymId ? ` · ${data.gyms.find((g) => g.id === e.gymId)?.name ?? 'gym'} only` : ''} · {e.equipment} · +{e.increment} lb
               </span>
             </button>
           </li>
@@ -78,7 +78,7 @@ function ExerciseEditor({ initial, exercises, gyms, onClose }: {
         </select>
       </label>
       <div className="num-grid two">
-        <NumField label="Weight step" value={ex.increment} decimal onChange={(v) => set({ increment: v || 1 })} />
+        <NumField label="Weight step (lb)" value={ex.increment} decimal onChange={(v) => set({ increment: v || 1 })} />
         <NumField label="Default rest (s)" value={ex.defaultRestSec} onChange={(v) => set({ defaultRestSec: v ?? 0 })} />
       </div>
       <label className="toggle">

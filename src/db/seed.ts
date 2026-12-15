@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   isolationRestSec: 60,
   compoundRestSec: 90,
   heavyRestSec: 150,
+  theme: 'system',
   mainLifts: ['Bench press', 'Squat', 'Leg press', 'Incline dumbbell press', 'Seated row', 'Lat pulldown'],
 };
 
