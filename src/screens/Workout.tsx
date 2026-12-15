@@ -4,7 +4,7 @@ import { db } from '../db/db';
 import { getSettings } from '../db/queries';
 import type { Exercise, SetLog, Settings } from '../db/types';
 import { advance, allPlannedDone, buildPlan, findItem, lookAhead, type Counts, type PlanBlock } from '../workout/plan';
-import { finishSession, lastSetBefore, logSet, sessionSets, undoLastSet } from '../workout/session';
+import { lastSetBefore, logSet, sessionSets, undoLastSet } from '../workout/session';
 import { idle, start } from '../workout/timer';
 import { useTimer } from '../workout/useTimer';
 import { beep, primeSound, useWakeLock, vibrate } from '../workout/device';
@@ -14,7 +14,7 @@ type Rir = SetLog['rir'];
 interface Draft { weight: number; reps: number; rir: Rir; note: string; }
 const RIR_CHOICES: Rir[] = [0, 1, 2, 3, 4];
 
-export default function Workout({ sessionId, onExit }: { sessionId: string; onExit: () => void }) {
+export default function Workout({ sessionId, onExit, onFinish }: { sessionId: string; onExit: () => void; onFinish: () => void }) {
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(sessionId);
     const day = session && await db.days.get(session.dayId);
@@ -27,7 +27,7 @@ export default function Workout({ sessionId, onExit }: { sessionId: string; onEx
   }, [sessionId]);
 
   if (!data) return null;
-  return <WorkoutView {...data} onExit={onExit} />;
+  return <WorkoutView {...data} onExit={onExit} onFinish={onFinish} />;
 }
 
 interface ViewProps {
@@ -38,9 +38,10 @@ interface ViewProps {
   last: Record<string, SetLog | undefined>;
   settings: Settings;
   onExit: () => void;
+  onFinish: () => void;
 }
 
-function WorkoutView({ session, day, exercises, sets, last, settings, onExit }: ViewProps) {
+function WorkoutView({ session, day, exercises, sets, last, settings, onExit, onFinish }: ViewProps) {
   const [addedIds, setAddedIds] = useState<string[]>([]);
   const extraIds = useMemo(() => [...new Set([...sets.map((s) => s.exerciseId), ...addedIds])], [sets, addedIds]);
   const plan = useMemo(() => buildPlan(day, exercises, session.gymId, extraIds), [day, exercises, session.gymId, extraIds]);
@@ -52,7 +53,7 @@ function WorkoutView({ session, day, exercises, sets, last, settings, onExit }: 
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [timer, setTimer] = useTimer(session.id);
   const [going, setGoing] = useState(false);
-  const [choice, setChoice] = useState<'all-done' | 'confirm'>();
+  const [choice, setChoice] = useState(false);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   useWakeLock(settings.keepAwake);
@@ -62,6 +63,9 @@ function WorkoutView({ session, day, exercises, sets, last, settings, onExit }: 
   const draftFor = (ex: Exercise): Draft => {
     if (drafts[ex.id]) return drafts[ex.id];
     const item = findItem(plan, ex.id);
+    // After a reload or returning from Review, carry on from this session's last set.
+    const thisSession = sets.filter((s) => s.exerciseId === ex.id).at(-1);
+    if (thisSession) return { weight: thisSession.weight, reps: thisSession.reps, rir: 2, note: '' };
     const prev = last[ex.id];
     return {
       weight: item?.planned?.targetWeight ?? prev?.weight ?? 0,
@@ -99,7 +103,7 @@ function WorkoutView({ session, day, exercises, sets, last, settings, onExit }: 
     const adv = advance(plan, next, ex.id, settings);
     setCurrentId(adv.nextId);
     setTimer(start(adv.restSec, Date.now()));
-    if (current!.planned && allPlannedDone(plan, next) && !allPlannedDone(plan, counts)) setChoice('all-done');
+    if (current!.planned && allPlannedDone(plan, next) && !allPlannedDone(plan, counts)) setChoice(true);
     setBusy(false);
   }
 
@@ -112,18 +116,12 @@ function WorkoutView({ session, day, exercises, sets, last, settings, onExit }: 
     setGoing(false);
   }
 
-  async function onFinish() {
-    await finishSession(db, session.id);
-    localStorage.removeItem(`timer:${session.id}`);
-    onExit();
-  }
-
   return (
     <div className="workout">
       <header className="topbar">
         <button className="link" onClick={onExit}>‹ Today</button>
         <h1 className="ellipsis">{day.name}</h1>
-        <button className="link" onClick={() => setChoice('confirm')}>Finish</button>
+        <button className="link" onClick={onFinish}>Finish</button>
       </header>
 
       <div className="workout-body">
@@ -173,11 +171,9 @@ function WorkoutView({ session, day, exercises, sets, last, settings, onExit }: 
       )}
 
       {choice && (
-        <div className="sheet" role="dialog" aria-label={choice === 'all-done' ? 'All planned sets done' : 'Finish workout?'}>
-          <h2>{choice === 'all-done' ? 'All planned sets done' : 'Finish workout?'}</h2>
-          <button className="primary" onClick={() => setChoice(undefined)}>
-            {choice === 'all-done' ? 'Add more sets' : 'Keep going'}
-          </button>
+        <div className="sheet" role="dialog" aria-label="All planned sets done">
+          <h2>All planned sets done</h2>
+          <button className="primary" onClick={() => setChoice(false)}>Add more sets</button>
           <button className="secondary wide" onClick={onFinish}>Finish</button>
         </div>
       )}

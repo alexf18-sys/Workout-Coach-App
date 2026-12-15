@@ -48,3 +48,32 @@ export async function undoLastSet(db: CoachDB, sessionId: string): Promise<SetLo
 export async function finishSession(db: CoachDB, sessionId: string): Promise<void> {
   await db.sessions.update(sessionId, { finishedAt: new Date().toISOString() });
 }
+
+export async function updateSet(db: CoachDB, id: string, patch: Partial<Pick<SetLog, 'weight' | 'reps' | 'rir' | 'note'>>): Promise<void> {
+  await db.setLogs.update(id, patch);
+}
+
+export async function deleteSet(db: CoachDB, id: string): Promise<void> {
+  await db.setLogs.delete(id);
+}
+
+export interface HistoryRow {
+  session: Session;
+  dayName: string;
+  gymName?: string;
+  setCount: number;
+  minutes: number;
+}
+
+/** Finished sessions, newest first. Everything shown is computed from the stored sets. */
+export async function historyList(db: CoachDB): Promise<HistoryRow[]> {
+  const sessions = (await db.sessions.orderBy('startedAt').reverse().toArray()).filter((s) => s.finishedAt);
+  const [days, gyms] = await Promise.all([db.days.toArray(), db.gyms.toArray()]);
+  return Promise.all(sessions.map(async (session) => ({
+    session,
+    dayName: days.find((d) => d.id === session.dayId)?.name ?? 'Deleted day',
+    gymName: gyms.find((g) => g.id === session.gymId)?.name,
+    setCount: await db.setLogs.where('sessionId').equals(session.id).count(),
+    minutes: Math.round((Date.parse(session.finishedAt!) - Date.parse(session.startedAt)) / 60000),
+  })));
+}

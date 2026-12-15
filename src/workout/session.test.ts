@@ -1,7 +1,9 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CoachDB } from '../db/db';
-import { finishSession, lastSetBefore, logSet, openSession, sessionSets, startSession, undoLastSet } from './session';
+import {
+  deleteSet, finishSession, historyList, lastSetBefore, logSet, openSession, sessionSets, startSession, undoLastSet, updateSet,
+} from './session';
 
 let db: CoachDB;
 beforeEach(() => { db = new CoachDB(`test-${crypto.randomUUID()}`); });
@@ -42,5 +44,33 @@ describe('session storage', () => {
     expect((await openSession(db))?.id).toBe(s);
     await finishSession(db, s);
     expect(await openSession(db)).toBeUndefined();
+  });
+});
+
+describe('editing and history', () => {
+  it('edits and deletes a stored set', async () => {
+    const s = await startSession(db, 'day', undefined);
+    const a = await logSet(db, set(s, 'bench', 100));
+    const b = await logSet(db, set(s, 'bench', 100));
+    await updateSet(db, a.id, { weight: 105, reps: 6, note: 'easy' });
+    await deleteSet(db, b.id);
+    const left = await sessionSets(db, s);
+    expect(left).toHaveLength(1);
+    expect(left[0]).toMatchObject({ weight: 105, reps: 6, note: 'easy' });
+  });
+
+  it('lists only finished sessions, newest first, with set counts', async () => {
+    await db.days.add({ id: 'day', programId: 'p', name: 'Upper A', order: 0, blocks: [] });
+    await db.sessions.add({ id: 'old', dayId: 'day', startedAt: '2026-12-01T10:00:00Z', finishedAt: '2026-12-01T10:50:00Z' });
+    await db.sessions.add({ id: 'new', dayId: 'day', startedAt: '2026-12-03T10:00:00Z', finishedAt: '2026-12-03T11:05:00Z' });
+    await db.sessions.add({ id: 'open', dayId: 'day', startedAt: '2026-12-04T10:00:00Z' });
+    await logSet(db, set('new', 'bench', 100));
+    await logSet(db, set('new', 'bench', 100));
+    await logSet(db, set('open', 'bench', 100));
+    const rows = await historyList(db);
+    expect(rows.map((r) => [r.session.id, r.dayName, r.setCount, r.minutes])).toEqual([
+      ['new', 'Upper A', 2, 65],
+      ['old', 'Upper A', 0, 50],
+    ]);
   });
 });
