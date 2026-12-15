@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CoachDB } from '../db/db';
 import {
-  deleteSet, finishSession, historyList, lastSetBefore, logSet, openSession, sessionSets, startSession, undoLastSet, updateSet,
+  deleteSet, finishSession, historyList, logSet, openSession, sessionSets, startSession, undoLastSet, updateSet,
 } from './session';
 
 let db: CoachDB;
@@ -28,15 +28,6 @@ describe('session storage', () => {
     await logSet(db, set(s, 'row', 80));
     expect((await undoLastSet(db, s))?.exerciseId).toBe('row');
     expect((await sessionSets(db, s)).map((x) => x.exerciseId)).toEqual(['bench']);
-  });
-
-  it('pre-fills from the last earlier session, skipping warm-ups', async () => {
-    const old = await startSession(db, 'day', undefined);
-    await logSet(db, set(old, 'bench', 95));
-    await logSet(db, { ...set(old, 'bench', 45), isWarmup: true });
-    const now = await startSession(db, 'day', undefined);
-    await logSet(db, set(now, 'bench', 200));
-    expect((await lastSetBefore(db, 'bench', now))?.weight).toBe(95);
   });
 
   it('keeps a session open until it is finished', async () => {

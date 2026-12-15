@@ -4,14 +4,16 @@ import { db } from '../db/db';
 import { getSettings } from '../db/queries';
 import type { Exercise, SetLog, Settings } from '../db/types';
 import { advance, allPlannedDone, buildPlan, findItem, lookAhead, type Counts, type PlanBlock } from '../workout/plan';
-import { lastSetBefore, logSet, sessionSets, undoLastSet } from '../workout/session';
+import { logSet, sessionSets, undoLastSet } from '../workout/session';
+import { easySets, nextTarget, working, type SessionSets, type Target } from '../coach/progression';
+import { easyWeekActive, exerciseHistory } from '../coach/queries';
 import { idle, start } from '../workout/timer';
 import { useTimer } from '../workout/useTimer';
 import { beep, primeSound, useWakeLock, vibrate } from '../workout/device';
 import RestTimer from '../workout/RestTimer';
 
 type Rir = SetLog['rir'];
-interface Draft { weight: number; reps: number; rir: Rir; note: string; }
+interface Draft { weight: number; reps: number; rir: Rir; note: string; isWarmup: boolean; }
 const RIR_CHOICES: Rir[] = [0, 1, 2, 3, 4];
 
 export default function Workout({ sessionId, onExit, onFinish }: { sessionId: string; onExit: () => void; onFinish: () => void }) {
@@ -21,9 +23,9 @@ export default function Workout({ sessionId, onExit, onFinish }: { sessionId: st
     if (!session || !day) return undefined;
     const exercises = await db.exercises.toArray();
     const sets = await sessionSets(db, sessionId);
-    const last: Record<string, SetLog | undefined> = {};
-    for (const e of exercises) last[e.id] = await lastSetBefore(db, e.id, sessionId);
-    return { session, day, exercises, sets, last, settings: await getSettings(db) };
+    const history: Record<string, SessionSets[]> = {};
+    for (const e of exercises) history[e.id] = await exerciseHistory(db, e.id, sessionId);
+    return { session, day, exercises, sets, history, settings: await getSettings(db) };
   }, [sessionId]);
 
   if (!data) return null;
@@ -35,18 +37,25 @@ interface ViewProps {
   day: Parameters<typeof buildPlan>[0];
   exercises: Exercise[];
   sets: SetLog[];
-  last: Record<string, SetLog | undefined>;
+  history: Record<string, SessionSets[]>;
   settings: Settings;
   onExit: () => void;
   onFinish: () => void;
 }
 
-function WorkoutView({ session, day, exercises, sets, last, settings, onExit, onFinish }: ViewProps) {
+function WorkoutView({ session, day: plannedDay, exercises, sets, history, settings, onExit, onFinish }: ViewProps) {
+  // Easy week: same weights, half the sets.
+  const easy = easyWeekActive(settings.easyWeekUntil, new Date());
+  const day = useMemo(() => (!easy ? plannedDay : {
+    ...plannedDay,
+    blocks: plannedDay.blocks.map((b) => ({ ...b, items: b.items.map((i) => ({ ...i, sets: easySets(i.sets) })) })),
+  }), [plannedDay, easy]);
   const [addedIds, setAddedIds] = useState<string[]>([]);
   const extraIds = useMemo(() => [...new Set([...sets.map((s) => s.exerciseId), ...addedIds])], [sets, addedIds]);
   const plan = useMemo(() => buildPlan(day, exercises, session.gymId, extraIds), [day, exercises, session.gymId, extraIds]);
   const items = plan.flatMap((b) => b.items);
-  const counts = useMemo(() => sets.reduce<Counts>((c, s) => ({ ...c, [s.exerciseId]: (c[s.exerciseId] ?? 0) + 1 }), {}), [sets]);
+  // Warm-up sets don't count toward the plan.
+  const counts = useMemo(() => working(sets).reduce<Counts>((c, s) => ({ ...c, [s.exerciseId]: (c[s.exerciseId] ?? 0) + 1 }), {}), [sets]);
 
   const [currentId, setCurrentId] = useState(() =>
     (items.find((i) => (counts[i.exercise.id] ?? 0) < (i.planned?.sets ?? 0)) ?? items[0])?.exercise.id);
@@ -60,19 +69,20 @@ function WorkoutView({ session, day, exercises, sets, last, settings, onExit, on
 
   const current = currentId ? findItem(plan, currentId) : undefined;
 
+  const targetFor = (ex: Exercise): Target => {
+    const planned = findItem(plan, ex.id)?.planned;
+    if (planned) return nextTarget(planned, ex, history[ex.id] ?? []);
+    const prev = history[ex.id]?.[0]?.at(-1); // added exercise: repeat the last set
+    return { weight: prev?.weight, reps: prev?.reps ?? 8 };
+  };
+
   const draftFor = (ex: Exercise): Draft => {
     if (drafts[ex.id]) return drafts[ex.id];
-    const item = findItem(plan, ex.id);
-    // After a reload or returning from Review, carry on from this session's last set.
-    const thisSession = sets.filter((s) => s.exerciseId === ex.id).at(-1);
-    if (thisSession) return { weight: thisSession.weight, reps: thisSession.reps, rir: 2, note: '' };
-    const prev = last[ex.id];
-    return {
-      weight: item?.planned?.targetWeight ?? prev?.weight ?? 0,
-      reps: prev?.reps ?? item?.planned?.repMin ?? 8,
-      rir: 2,
-      note: '',
-    };
+    // After a reload or returning from Review, carry on from this session's last working set.
+    const thisSession = working(sets).filter((s) => s.exerciseId === ex.id).at(-1);
+    if (thisSession) return { weight: thisSession.weight, reps: thisSession.reps, rir: 2, note: '', isWarmup: false };
+    const t = targetFor(ex);
+    return { weight: t.weight ?? 0, reps: t.reps, rir: 2, note: '', isWarmup: false };
   };
 
   const onTimerDone = useCallback(() => {
@@ -87,6 +97,7 @@ function WorkoutView({ session, day, exercises, sets, last, settings, onExit, on
   const done = counts[ex.id] ?? 0;
   const planned = current.planned?.sets ?? 0;
   const heads = lookAhead(plan, counts, ex.id);
+  const target = done === 0 ? targetFor(ex) : undefined;
   const setDraft = (patch: Partial<Draft>) => setDrafts((d) => ({ ...d, [ex.id]: { ...draft, ...patch } }));
 
   async function onLog() {
@@ -96,10 +107,16 @@ function WorkoutView({ session, day, exercises, sets, last, settings, onExit, on
     setGoing(false);
     await logSet(db, {
       sessionId: session.id, exerciseId: ex.id, weight: draft.weight, unit: settings.unit,
-      reps: draft.reps, rir: draft.rir, isWarmup: false, ...(draft.note.trim() ? { note: draft.note.trim() } : {}),
+      reps: draft.reps, rir: draft.rir, isWarmup: draft.isWarmup, ...(draft.note.trim() ? { note: draft.note.trim() } : {}),
     });
-    const next: Counts = { ...counts, [ex.id]: done + 1 };
     setDrafts((d) => ({ ...d, [ex.id]: { ...draft, rir: 2, note: '' } }));
+    if (draft.isWarmup) {
+      // A warm-up stays on this exercise with a short rest.
+      setTimer(start(settings.transitionRestSec, Date.now()));
+      setBusy(false);
+      return;
+    }
+    const next: Counts = { ...counts, [ex.id]: done + 1 };
     const adv = advance(plan, next, ex.id, settings);
     setCurrentId(adv.nextId);
     setTimer(start(adv.restSec, Date.now()));
@@ -110,7 +127,9 @@ function WorkoutView({ session, day, exercises, sets, last, settings, onExit, on
   async function onUndo() {
     const removed = await undoLastSet(db, session.id);
     if (!removed) return;
-    setDrafts((d) => ({ ...d, [removed.exerciseId]: { weight: removed.weight, reps: removed.reps, rir: removed.rir, note: removed.note ?? '' } }));
+    setDrafts((d) => ({ ...d, [removed.exerciseId]: {
+      weight: removed.weight, reps: removed.reps, rir: removed.rir, note: removed.note ?? '', isWarmup: removed.isWarmup,
+    } }));
     setCurrentId(removed.exerciseId);
     setTimer(idle);
     setGoing(false);
@@ -130,10 +149,12 @@ function WorkoutView({ session, day, exercises, sets, last, settings, onExit, on
         <div className="current">
           <h2>{ex.name}</h2>
           <p className="muted">
-            {done < planned ? `Set ${done + 1} of ${planned}` : 'Extra set'}
+            {draft.isWarmup ? 'Warm-up set' : done < planned ? `Set ${done + 1} of ${planned}` : 'Extra set'}
             {current.planned && ` · ${current.planned.repMin}–${current.planned.repMax} reps`}
           </p>
           {ex.cue && <p className="muted small">{ex.cue}</p>}
+          {easy && <p className="easy small">Easy week: same weights, half the sets.</p>}
+          {target?.reason && <p className="hint small">{target.reason}</p>}
           {heads !== undefined && (
             <p className="lookahead">After the last set: {heads ? heads.exercise.name : 'done for today'}</p>
           )}
@@ -157,9 +178,20 @@ function WorkoutView({ session, day, exercises, sets, last, settings, onExit, on
 
         <input className="note" placeholder="Note (optional)" value={draft.note} maxLength={120}
           onChange={(e) => setDraft({ note: e.target.value })} />
+        <div className="quick-chips">
+          <button aria-pressed={draft.isWarmup} className={draft.isWarmup ? 'active' : ''}
+            onClick={() => setDraft({ isWarmup: !draft.isWarmup })}>Warm-up</button>
+          {(['Left', 'Right'] as const).map((side) => {
+            const text = `${side} side failed first`;
+            return (
+              <button key={side} aria-pressed={draft.note === text} className={draft.note === text ? 'active' : ''}
+                onClick={() => setDraft({ note: draft.note === text ? '' : text })}>{side} failed first</button>
+            );
+          })}
+        </div>
 
         <div className="log-row">
-          <button className="primary log" onClick={onLog} disabled={busy}>Log set</button>
+          <button className="primary log" onClick={onLog} disabled={busy}>{draft.isWarmup ? 'Log warm-up' : 'Log set'}</button>
           <button className="secondary" onClick={onUndo} disabled={sets.length === 0}>Undo last</button>
         </div>
       </div>

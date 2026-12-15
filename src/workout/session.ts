@@ -17,13 +17,6 @@ export async function sessionSets(db: CoachDB, sessionId: string): Promise<SetLo
     .sort((a, b) => a.loggedAt.localeCompare(b.loggedAt));
 }
 
-/** The last working set of an exercise from an earlier session, used to pre-fill the draft. */
-export async function lastSetBefore(db: CoachDB, exerciseId: string, sessionId: string): Promise<SetLog | undefined> {
-  return (await db.setLogs.where('exerciseId').equals(exerciseId).toArray())
-    .filter((s) => s.sessionId !== sessionId && !s.isWarmup)
-    .sort((a, b) => b.loggedAt.localeCompare(a.loggedAt))[0];
-}
-
 /** Writes the set straight to storage so a reload or crash loses nothing. */
 export async function logSet(db: CoachDB, set: Omit<SetLog, 'id' | 'loggedAt' | 'setIndex'>): Promise<SetLog> {
   return db.transaction('rw', db.setLogs, async () => {
@@ -49,7 +42,7 @@ export async function finishSession(db: CoachDB, sessionId: string): Promise<voi
   await db.sessions.update(sessionId, { finishedAt: new Date().toISOString() });
 }
 
-export async function updateSet(db: CoachDB, id: string, patch: Partial<Pick<SetLog, 'weight' | 'reps' | 'rir' | 'note'>>): Promise<void> {
+export async function updateSet(db: CoachDB, id: string, patch: Partial<Pick<SetLog, 'weight' | 'reps' | 'rir' | 'note' | 'isWarmup'>>): Promise<void> {
   await db.setLogs.update(id, patch);
 }
 

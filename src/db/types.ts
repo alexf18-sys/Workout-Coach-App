@@ -67,6 +67,9 @@ export interface Settings {
   isolationRestSec: number;  // default 60
   compoundRestSec: number;   // default 90
   heavyRestSec: number;      // default 150 (2–3 min)
+  // Added for progression (Milestone 5):
+  mainLifts: string[];       // movements in the monthly check and stall watch (user picks 5–6)
+  easyWeekUntil?: string;    // ISO time; while in the future, days run at half the sets
 }
 
 export interface GoalProfile {

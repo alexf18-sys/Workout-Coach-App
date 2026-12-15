@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   isolationRestSec: 60,
   compoundRestSec: 90,
   heavyRestSec: 150,
+  mainLifts: ['Bench press', 'Squat', 'Leg press', 'Incline dumbbell press', 'Seated row', 'Lat pulldown'],
 };
 
 type Kind = 'heavy' | 'compound' | 'isolation';

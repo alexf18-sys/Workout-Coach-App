@@ -164,3 +164,23 @@ select, input { background: var(--bg); border: 1px solid var(--line); border-rad
 .muscle-chips button { background: var(--card); border: 2px solid transparent; border-radius: 22px; padding: 0 12px; font-size: 0.875rem; }
 .muscle-chips button.active { border-color: var(--accent); color: var(--accent); }
 .warn { color: #fcd34d; }
+
+/* Coaching */
+.hint { color: var(--accent); }
+.easy { background: #0c2a3b; color: #7dd3fc; border-radius: 8px; padding: 6px 10px; }
+.quick-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.quick-chips button { background: var(--card); border: 2px solid transparent; border-radius: 22px; padding: 0 12px; font-size: 0.875rem; }
+.quick-chips button.active { border-color: var(--accent); color: var(--accent); }
+.suggestion { border: 1px solid var(--accent); }
+.suggestion .log-row .primary { min-height: 52px; }
+.bars { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.bar-row { display: grid; grid-template-columns: 6.5em 1fr 2.5em; align-items: center; gap: 8px; font-size: 0.875rem; }
+.bar-track { position: relative; height: 14px; background: var(--bg); border-radius: 7px; }
+.bar-fill { height: 100%; background: #64748b; border-radius: 7px; }
+.bar-fill.met { background: var(--accent); }
+.bar-line { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #fcd34d; }
+.bar-value { text-align: right; font-variant-numeric: tabular-nums; }
+.bests { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.bests th, .bests td { text-align: left; padding: 6px 4px; border-top: 1px solid var(--line); }
+.bests thead th { border-top: 0; color: var(--muted); font-weight: 500; }
+.up { color: var(--accent); }
