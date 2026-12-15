@@ -5,8 +5,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 // GitHub Pages serves the app from /<repo name>/.
 const base = process.env.GITHUB_PAGES ? '/Workout-Coach-App/' : '/';
 
+// Shown in Settings so it's easy to tell which version a phone is running.
+const version = `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${process.env.GITHUB_SHA?.slice(0, 7) ?? 'dev'}`;
+
 export default defineConfig({
   base,
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
     VitePWA({

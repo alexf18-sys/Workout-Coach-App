@@ -105,6 +105,8 @@ export default function SettingsScreen({ onEditGoals }: { onEditGoals: () => voi
       )}
 
       <DataSection />
+
+      <p className="muted small version">Version {__APP_VERSION__}</p>
     </>
   );
 }

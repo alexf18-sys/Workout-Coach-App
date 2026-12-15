@@ -6,6 +6,19 @@ import App from './App';
 import { getSettings } from './db/queries';
 import { applyTheme } from './theme';
 import './styles.css';
+import { registerSW } from 'virtual:pwa-register';
+
+// Load a new version as soon as it is deployed. A home-screen app on iPhone often resumes
+// without reloading, so also check for an update each time the app comes back to the front.
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url, registration) {
+    if (!registration) return;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) registration.update();
+    });
+  },
+});
 
 // Ask the browser not to evict the workout data when storage runs low.
 navigator.storage?.persist?.();
