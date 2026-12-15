@@ -1,3 +1,4 @@
+import { activeProfile, dbName } from '../profiles';
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import type {
   BodyLog, Day, Exercise, GoalProfile, Gym, PlanChange, Program, Session, SetLog, Settings,
@@ -35,4 +36,5 @@ export class CoachDB extends Dexie {
   }
 }
 
-export const db = new CoachDB();
+// The person picked on this phone (see profiles.ts); each person has their own database.
+export const db = new CoachDB(dbName(activeProfile().id));

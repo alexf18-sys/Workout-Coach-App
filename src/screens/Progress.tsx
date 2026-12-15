@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { bestSet, e1rm, weekStart, weeklySetsPerMuscle } from '../coach/progression';
 import { exerciseSeries, type Point } from '../coach/series';
+import { Leaderboard } from './People';
 
 const MUSCLES: Muscle[] = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms', 'quads', 'hamstrings', 'glutes', 'calves', 'core'];
 const TARGET = 10;
@@ -33,6 +34,7 @@ export default function Progress() {
   const max = Math.max(TARGET * 1.5, ...Object.values(data.perMuscle));
   return (
     <>
+      <Leaderboard />
       <section className="card">
         <h2>Sets per muscle this week</h2>
         <p className="muted small">1 per working set for the main muscle, ½ for muscles it also works. Aim for {TARGET}+.</p>

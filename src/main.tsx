@@ -7,6 +7,7 @@ import { getSettings } from './db/queries';
 import { applyTheme } from './theme';
 import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
+import { activeProfile } from './profiles';
 
 // Load a new version as soon as it is deployed. A home-screen app on iPhone often resumes
 // without reloading, so also check for an update each time the app comes back to the front.
@@ -23,7 +24,8 @@ registerSW({
 // Ask the browser not to evict the workout data when storage runs low.
 navigator.storage?.persist?.();
 
-ensureSeeded(db).then(() => ensureProgramRevision(db)).then(async () => {
+// People added later start the program without the first person's working weights.
+ensureSeeded(db, activeProfile().id === 'main').then(() => ensureProgramRevision(db)).then(async () => {
   applyTheme((await getSettings(db)).theme);
   createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 });

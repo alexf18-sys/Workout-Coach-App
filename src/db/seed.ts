@@ -97,11 +97,13 @@ const toExercise = ([name, equipment, increment, primary, secondary, kind, cue]:
   ...(cue ? { cue } : {}),
 });
 
-async function addProgram(db: CoachDB): Promise<void> {
+async function addProgram(db: CoachDB, withWeights = true): Promise<void> {
   const programId = crypto.randomUUID();
   await db.programs.add({ id: programId, name: PROGRAM_NAME, active: true });
   await db.days.bulkAdd(DEFAULT_DAYS.map((d, order): Day => ({
-    id: crypto.randomUUID(), programId, name: d.name, order, blocks: d.blocks.map(toBlock),
+    id: crypto.randomUUID(), programId, name: d.name, order,
+    blocks: d.blocks.map(toBlock).map((b) => withWeights ? b
+      : { ...b, items: b.items.map(({ targetWeight: _, ...it }) => it) }),
   })));
 }
 
@@ -132,13 +134,14 @@ export async function ensureProgramRevision(db: CoachDB): Promise<boolean> {
 }
 
 /** Seeds the default gym, exercises, program and settings once. Safe to call on every start. */
-export async function ensureSeeded(db: CoachDB): Promise<void> {
+/** First open of a profile. Profiles added later start the program with blank weights. */
+export async function ensureSeeded(db: CoachDB, withWeights = true): Promise<void> {
   await db.transaction('rw', [db.gyms, db.exercises, db.programs, db.days, db.settings], async () => {
     if ((await db.programs.count()) > 0) return;
 
     await db.gyms.add({ id: crypto.randomUUID(), name: 'My gym' });
     await db.exercises.bulkAdd(CATALOG.map(toExercise));
-    await addProgram(db);
+    await addProgram(db, withWeights);
 
     if (!(await db.settings.get(SINGLETON))) await db.settings.put(DEFAULT_SETTINGS, SINGLETON);
   });

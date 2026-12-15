@@ -164,3 +164,14 @@ describe('program update for a phone that already has the app', () => {
     expect(await db.programs.count()).toBe(1);
   });
 });
+
+describe('a person added later', () => {
+  it('gets the program without the first person’s working weights', async () => {
+    const other = new CoachDB(`test-${crypto.randomUUID()}`);
+    await ensureSeeded(other, false);
+    const items = (await activeDays(other)).flatMap((d) => d.blocks.flatMap((b) => b.items));
+    expect(items.length).toBeGreaterThan(10);
+    expect(items.every((i) => i.targetWeight === undefined)).toBe(true);
+    await other.delete();
+  });
+});
