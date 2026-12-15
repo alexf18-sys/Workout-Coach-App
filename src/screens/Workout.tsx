@@ -11,7 +11,7 @@ import { idle, start } from '../workout/timer';
 import { useTimer } from '../workout/useTimer';
 import { beep, primeSound, useWakeLock, vibrate } from '../workout/device';
 import RestTimer from '../workout/RestTimer';
-import { setsInUnit, stepIn } from '../coach/series';
+import { setsInUnit, stepIn, toUnit } from '../coach/series';
 
 type Rir = SetLog['rir'];
 interface Draft { weight: number; reps: number; rir: Rir; note: string; isWarmup: boolean; }
@@ -20,9 +20,12 @@ const RIR_CHOICES: Rir[] = [0, 1, 2, 3, 4];
 export default function Workout({ sessionId, onExit, onFinish }: { sessionId: string; onExit: () => void; onFinish: () => void }) {
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(sessionId);
-    const day = session && await db.days.get(session.dayId);
-    if (!session || !day) return undefined;
+    const stored = session && await db.days.get(session.dayId);
+    if (!session || !stored) return undefined;
     const settings = await getSettings(db);
+    // A coach weight is kept in the unit it was given in; show it in today's unit.
+    const day = { ...stored, blocks: stored.blocks.map((b) => ({ ...b, items: b.items.map((i) => (!i.coachWeight ? i
+      : { ...i, coachWeight: { ...i.coachWeight, unit: settings.unit, weight: Math.round(toUnit(i.coachWeight.weight, i.coachWeight.unit, settings.unit) * 2) / 2 } })) })) };
     // Everything in the chosen unit, so targets carry over after switching between lb and kg.
     const exercises = (await db.exercises.toArray()).map((e) => ({ ...e, increment: stepIn(e.increment, settings.unit) }));
     const step = new Map(exercises.map((e) => [e.id, e.increment]));

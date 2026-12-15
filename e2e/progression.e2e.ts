@@ -38,7 +38,7 @@ test('a warm-up does not count, then hitting the top of the range adds weight ne
 
   // Next Upper A: +5 lb, back to the bottom of the range.
   await page.getByRole('button', { name: 'Today' }).click();
-  await page.getByLabel('Day').selectOption({ label: 'Upper A (bench focus)' });
+  await page.getByLabel('Day', { exact: true }).selectOption({ label: 'Upper A (bench focus)' });
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(weight(page)).toHaveValue('140');
   await expect(reps(page)).toHaveValue('4');

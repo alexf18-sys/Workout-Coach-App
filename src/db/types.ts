@@ -29,6 +29,7 @@ export interface PlannedExercise {
   targetRir: number;         // reps in reserve to aim for
   restSec?: number;          // overrides the exercise default
   lightOption?: string;
+  coachWeight?: { weight: number; unit: Unit; at: string }; // Added: a weight accepted from the coach chat, used next session
 }
 
 export interface Block { letter: string; items: PlannedExercise[]; roundRestSec: number; }
@@ -76,6 +77,8 @@ export interface Settings {
   theme?: 'system' | 'light' | 'dark'; // Added (Milestone 8): defaults to following the phone
   programRevision?: number;  // Added: which starting program this phone has been given (see seed.ts)
   body?: BodyTargets;        // Added: body log details and daily targets
+  trainingDays?: number[];   // Added: weekdays the lifter plans to train, 0 = Monday; defaults from days per week
+  skippedDays?: string[];    // Added: YYYY-MM-DD days marked "Can't go today"
 }
 
 /** Added: what the body log needs to estimate body fat, and the goal lines on its charts. Metric. */
@@ -144,3 +147,14 @@ export type PlanAction =
   | { type: 'remove-set'; movement: string }
   | { type: 'easy-week' }
   | { type: 'none' };
+
+/** Added: one message in the coach chat. */
+export interface CoachMessage {
+  id: string;
+  at: string;
+  role: 'user' | 'coach';
+  text: string;
+  changes?: WeightChange[];   // weights the coach proposed; applied only when the user accepts
+  decided?: 'accepted' | 'skipped';
+}
+export interface WeightChange { movement: string; weight: number; unit: Unit; reason: string }

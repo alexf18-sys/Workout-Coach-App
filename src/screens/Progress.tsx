@@ -3,10 +3,11 @@ import { db } from '../db/db';
 import { getSettings } from '../db/queries';
 import type { Muscle, SetLog } from '../db/types';
 import { useState } from 'react';
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { bestSet, e1rm, weekStart, weeklySetsPerMuscle } from '../coach/progression';
 import { exerciseSeries, type Point } from '../coach/series';
 import { Leaderboard } from './People';
+import { consistency, personalRecords } from '../coach/week';
 
 const MUSCLES: Muscle[] = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms', 'quads', 'hamstrings', 'glutes', 'calves', 'core'];
 const TARGET = 10;
@@ -35,6 +36,7 @@ export default function Progress() {
   return (
     <>
       <Leaderboard />
+      <Consistency />
       <section className="card">
         <h2>Sets per muscle this week</h2>
         <p className="muted small">1 per working set for the main muscle, ½ for muscles it also works. Aim for {TARGET}+.</p>
@@ -123,5 +125,51 @@ function ExerciseChart() {
         </ResponsiveContainer>
       </div>
     </section>
+  );
+}
+
+const weekFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+
+/** Workouts per week for 12 weeks, and best sets with new records marked. */
+function Consistency() {
+  const data = useLiveQuery(async () => {
+    const now = new Date();
+    const [sessions, sets, exercises] = await Promise.all([db.sessions.toArray(), db.setLogs.toArray(), db.exercises.toArray()]);
+    return { weeks: consistency(sessions, now), prs: personalRecords(sets, exercises, now) };
+  });
+  if (!data) return null;
+  const total = data.weeks.reduce((a, w) => a + w.count, 0);
+  return (
+    <>
+      <section className="card">
+        <h2>Consistency</h2>
+        <p className="muted small">Workouts per week, last 12 weeks: {total} in all, {(total / 12).toFixed(1)} a week on average.</p>
+        <div className="chart" role="img" aria-label={`Workouts per week: ${data.weeks.map((w) => w.count).join(', ')}`}>
+          <ResponsiveContainer width="100%" height={160}>
+            <BarChart data={data.weeks} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
+              <CartesianGrid stroke="var(--line)" vertical={false} />
+              <XAxis dataKey="week" tickFormatter={(d: string) => weekFmt.format(new Date(d + 'T12:00:00'))} stroke="var(--muted)" fontSize={12} minTickGap={16} />
+              <YAxis stroke="var(--muted)" fontSize={12} allowDecimals={false} />
+              <Bar dataKey="count" name="Workouts" fill="var(--accent)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+      {data.prs.length > 0 && (
+        <section className="card">
+          <h2>Personal records</h2>
+          <p className="muted small">Best set per exercise by estimated 1-rep max. New means set in the last 2 weeks.</p>
+          <ul className="prs">
+            {data.prs.slice(0, 12).map((p) => (
+              <li key={p.movement}>
+                <span>{p.movement}{p.isNew && <span className="tag">New</span>}</span>
+                <span>{p.weight} {p.unit} × {p.reps}</span>
+                <small className="muted">{weekFmt.format(new Date(p.date + 'T12:00:00'))} · est. 1RM {p.e1rm}</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
   );
 }

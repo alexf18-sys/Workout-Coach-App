@@ -24,6 +24,11 @@ export interface Target {
  */
 export function nextTarget(planned: PlannedExercise, exercise: Exercise, history: SessionSets[]): Target {
   const last = history.find((s) => s.length > 0);
+  // A weight accepted from the coach chat holds until the next session of this exercise.
+  const c = planned.coachWeight;
+  if (c && (!last || last.every((s) => s.loggedAt < c.at))) {
+    return { weight: c.weight, reps: planned.repMin, reason: 'Weight from your coach.' };
+  }
   if (!last) return { weight: planned.targetWeight, reps: planned.repMin };
 
   const top = Math.max(...last.map((s) => s.weight));

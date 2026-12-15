@@ -48,6 +48,8 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.getByRole('button', { name: 'Save check-in' }).click();
     await expect(page.getByRole('img', { name: /Body weight/ })).toBeVisible();
     await check(page, 'body');
+    await page.getByRole('button', { name: 'Coach' }).click();
+    await check(page, 'coach');
     await page.getByRole('button', { name: 'Program' }).click();
     for (const tab of ['Days', 'Exercises', 'Gyms', 'Changes']) {
       await page.getByRole('tab', { name: tab }).click();
@@ -96,7 +98,7 @@ for (const scheme of ['dark', 'light'] as const) {
     await check(page, 'day editor');
     await page.getByRole('button', { name: /‹/ }).first().click();
     await page.getByRole('tab', { name: 'Exercises' }).click();
-    await page.getByRole('button', { name: '+ New exercise' }).click();
+    await page.getByRole('button', { name: '+ Add your own' }).click();
     await check(page, 'exercise editor');
   });
 }
@@ -112,7 +114,7 @@ test('switching to kg converts the next target and the weight step', async ({ pa
   await page.getByRole('radio', { name: 'kg' }).click();
   // Next time this day comes round, bench starts at 135 lb ≈ 61.2 kg, rounded to the 2.5 kg step, and steps by 2.5.
   await page.getByRole('button', { name: 'Today' }).click();
-  await page.getByLabel('Day').selectOption({ label: 'Upper A (bench focus)' });
+  await page.getByLabel('Day', { exact: true }).selectOption({ label: 'Upper A (bench focus)' });
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByLabel('Weight (kg)', { exact: true })).toHaveValue('60');
   await page.getByRole('button', { name: 'More Weight (kg)' }).click();

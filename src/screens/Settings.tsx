@@ -126,8 +126,8 @@ function ClaudeKey({ value, onSave }: { value?: string; onSave: (key: string) =>
     <section className="card">
       <h2>Claude coach</h2>
       <p className="muted small">
-        With an Anthropic API key, Claude writes the weekly check. The key stays on this phone and is sent only to Anthropic.
-        Without one, the built-in rules do the check.
+        With an Anthropic API key, Claude writes the weekly check and answers you in the Coach tab. The key stays on this phone and is sent only to Anthropic.
+        Without one, the built-in rules do the check and the chat is off.
       </p>
       <label className="field">
         <span>Anthropic API key</span>
