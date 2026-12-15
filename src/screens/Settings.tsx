@@ -40,6 +40,17 @@ export default function SettingsScreen({ onEditGoals }: { onEditGoals: () => voi
               onClick={() => save({ unit: u })}>{u}</button>
           ))}
         </div>
+        <p className="muted small">Past sets keep the unit they were logged in. Targets and charts convert.</p>
+      </section>
+
+      <section className="card">
+        <h2>Appearance</h2>
+        <div className="segmented three" role="radiogroup" aria-label="Appearance">
+          {([['system', 'Match phone'], ['dark', 'Dark'], ['light', 'Light']] as const).map(([t, label]) => {
+            const on = (s.theme ?? 'system') === t;
+            return <button key={t} role="radio" aria-checked={on} className={on ? 'active' : ''} onClick={() => save({ theme: t })}>{label}</button>;
+          })}
+        </div>
       </section>
 
       <section className="card">

@@ -24,7 +24,7 @@ export default function PlanCompare({ plan, reason, onDone }: { plan: GeneratedP
   return (
     <div className="workout">
       <header className="topbar"><h1>New plan</h1></header>
-      <div className="workout-body">
+      <div className="workout-body" tabIndex={0} aria-label="Proposed and current plans">
         <p className="muted small">{reason} Here is a plan built from your answers, next to your current one. Your history stays either way.</p>
         <div className="compare">
           <div>

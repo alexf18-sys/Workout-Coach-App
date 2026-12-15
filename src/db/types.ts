@@ -68,10 +68,11 @@ export interface Settings {
   compoundRestSec: number;   // default 90
   heavyRestSec: number;      // default 150 (2–3 min)
   // Added for progression (Milestone 5):
-  mainLifts: string[];
-  anthropicApiKey?: string;  // Added (Milestone 6): the lifter's own key for the Claude coach; stays on this phone
-  lastWeeklyCheck?: string;  // Added: Monday of the week whose check was shown       // movements in the monthly check and stall watch (user picks 5–6)
+  mainLifts: string[];       // movements in the monthly check and stall watch (user picks 5–6)
   easyWeekUntil?: string;    // ISO time; while in the future, days run at half the sets
+  anthropicApiKey?: string;  // Added (Milestone 6): the lifter's own key for the Claude coach; stays on this phone
+  lastWeeklyCheck?: string;  // Added: Monday of the week whose check was shown
+  theme?: 'system' | 'light' | 'dark'; // Added (Milestone 8): defaults to following the phone
 }
 
 export interface GoalProfile {
