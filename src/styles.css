@@ -115,3 +115,29 @@ select, input { background: var(--bg); border: 1px solid var(--line); border-rad
 }
 .sheet-list { overflow-y: auto; display: flex; flex-direction: column; }
 .sheet-list button { text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); }
+
+/* Finish and History */
+.spacer { min-width: var(--tap); }
+.set-row {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; width: 100%; text-align: left;
+  background: none; border: 0; border-top: 1px solid var(--line); padding: 8px 0;
+}
+.set-note { flex-basis: 100%; font-size: 0.875rem; color: #fcd34d; }
+.set-editor { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding: 8px 0; }
+.stack { display: flex; flex-direction: column; gap: 4px; }
+.stack input { width: 100%; text-align: center; font-size: 1.2rem; }
+.editor-buttons { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.danger { background: none; border: 1px solid #7f1d1d; color: #f87171; border-radius: 12px; }
+.primary.compact { margin-top: 0; min-height: 52px; }
+.finish-bar {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--card);
+  border-top: 1px solid var(--line); padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px);
+}
+.history { list-style: none; margin: 0; padding: 0; }
+.history button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left;
+  background: var(--card); border: 0; border-radius: 12px; padding: 12px 16px; margin-bottom: 8px;
+}
+.history-day { font-weight: 600; }
+.back { padding-left: 0; margin-bottom: 8px; }
+.set-editor .rir-chips button { background: var(--bg); }
