@@ -73,6 +73,7 @@ export interface Settings {
   anthropicApiKey?: string;  // Added (Milestone 6): the lifter's own key for the Claude coach; stays on this phone
   lastWeeklyCheck?: string;  // Added: Monday of the week whose check was shown
   theme?: 'system' | 'light' | 'dark'; // Added (Milestone 8): defaults to following the phone
+  programRevision?: number;  // Added: which starting program this phone has been given (see seed.ts)
 }
 
 export interface GoalProfile {
