@@ -106,7 +106,7 @@ describe('plan changes', () => {
   it('nothing changes until Accept; Skip is stored too', async () => {
     const before = JSON.stringify(await activeDays(db));
     const suggestion = { kind: 'weekly' as const, trigger: 't', proposal: 'p',
-      action: { type: 'swap' as const, movement: 'Seated row', to: 'Chest-supported dumbbell row' } };
+      action: { type: 'swap' as const, movement: 'Low row', to: 'Chest-supported dumbbell row' } };
     allSuggestions(await loadCoachData(db), []);
     expect(JSON.stringify(await activeDays(db))).toBe(before);
 
@@ -114,7 +114,7 @@ describe('plan changes', () => {
     expect(JSON.stringify(await activeDays(db))).toBe(before);
     await decide(db, suggestion, true);
     const after = (await activeDays(db)).flatMap((d) => d.blocks.flatMap((b) => b.items.map((i) => i.movement)));
-    expect(after).not.toContain('Seated row');
+    expect(after).not.toContain('Low row');
     expect(after.filter((m) => m === 'Chest-supported dumbbell row')).toHaveLength(2);
     expect(await db.exercises.where('movement').equals('Chest-supported dumbbell row').count()).toBe(1);
     expect((await db.planChanges.toArray()).map((c) => c.status).sort()).toEqual(['accepted', 'skipped']);

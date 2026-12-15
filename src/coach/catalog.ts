@@ -30,6 +30,7 @@ const e = (movement: string, pattern: Pattern, gear: Gear, primary: Muscle[], se
 /** Listed in order of preference within each pattern. */
 export const CATALOG: CatalogEntry[] = [
   e('Squat', 'squat', 'barbell', ['quads', 'glutes'], ['core'], true, ['knee', 'lower back']),
+  e('Box squat', 'squat', 'barbell', ['quads', 'glutes'], ['core'], true, ['knee', 'lower back']),
   e('Leg press', 'squat', 'machine', ['quads', 'glutes'], [], true, ['knee']),
   e('Goblet squat', 'squat', 'dumbbell', ['quads', 'glutes'], ['core'], true, ['knee']),
   e('Romanian deadlift', 'hinge', 'barbell', ['hamstrings', 'glutes'], ['back'], true, ['lower back']),
@@ -48,6 +49,7 @@ export const CATALOG: CatalogEntry[] = [
   e('Machine shoulder press', 'v-push', 'machine', ['shoulders'], ['triceps'], true, ['shoulder']),
   e('Landmine press', 'v-push', 'barbell', ['shoulders'], ['chest', 'triceps'], true, [], { unilateral: true }),
   e('Seated row', 'h-pull', 'cable', ['back'], ['biceps'], true, []),
+  e('Low row', 'h-pull', 'machine', ['back'], ['biceps'], true, []),
   e('Chest-supported dumbbell row', 'h-pull', 'dumbbell', ['back'], ['biceps'], true, []),
   e('Single-arm dumbbell row', 'h-pull', 'dumbbell', ['back'], ['biceps'], true, ['lower back'], { unilateral: true }),
   e('Inverted row', 'h-pull', 'bodyweight', ['back'], ['biceps'], true, []),

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CoachDB } from './db';
-import { DEFAULT_SETTINGS, ensureSeeded } from './seed';
+import { DEFAULT_SETTINGS, ensureProgramRevision, ensureSeeded, PROGRAM_NAME } from './seed';
 import { activeDays, getSettings, nextDay, updateSettings } from './queries';
 
 let db: CoachDB;
@@ -24,18 +24,18 @@ describe('seed', () => {
     expect(summary(await activeDays(db))).toEqual([
       { name: 'Upper A (bench focus)', blocks: [
         'A: Bench press 4x4-6 + Lat pulldown 4x6-8',
-        'B: Incline dumbbell press 2x8-10 + Seated row 3x8-10',
+        'B: Incline dumbbell press 2x8-10 + Low row 3x8-10',
         'C: Lateral raise 3x12-15 + Overhead triceps extension 3x10-12',
         'D: Dumbbell curl 3x10-12 + Face pull 3x12-15',
       ] },
       { name: 'Lower A (squat focus)', blocks: [
-        'A: Squat 4x4-6',
-        'B: Single-leg Romanian deadlift 3x6-8',
+        'A: Box squat 4x4-6',
+        'B: Single-leg Romanian deadlift 3x8-10',
         'C: Seated leg curl 3x8-12',
         'D: Calf raise 5x10-12 + Lateral raise 2x12-15',
       ] },
       { name: 'Upper B (incline and overhead focus)', blocks: [
-        'A: Incline dumbbell press 4x6-10 + Seated row 4x8-10',
+        'A: Incline dumbbell press 4x6-10 + Low row 4x8-10',
         'B: Seated dumbbell shoulder press 3x6-10 + Lat pulldown 3x8-10',
         'C: Lateral raise 3x12-15 + Rope pushdown 3x10-12',
         'D: Hammer curl 3x8-10 + Face pull 3x12-15',
@@ -49,9 +49,14 @@ describe('seed', () => {
     ]);
   });
 
-  it('leaves every target weight blank', async () => {
-    const items = (await activeDays(db)).flatMap((d) => d.blocks.flatMap((b) => b.items));
-    expect(items.every((i) => i.targetWeight === undefined)).toBe(true);
+  it('starts every exercise at the lifter\'s current working weight', async () => {
+    const targets = (await activeDays(db)).map((d) => d.blocks.flatMap((b) => b.items.map((i) => `${i.movement} ${i.targetWeight}`)));
+    expect(targets[0]).toEqual(['Bench press 145', 'Lat pulldown 160', 'Incline dumbbell press 60', 'Low row 180',
+      'Lateral raise 17.5', 'Overhead triceps extension 40', 'Dumbbell curl 25', 'Face pull 45']);
+    expect(targets[1]).toEqual(['Box squat 185', 'Single-leg Romanian deadlift 53', 'Seated leg curl 60', 'Calf raise 35', 'Lateral raise 17.5']);
+    expect(targets[2]).toEqual(['Incline dumbbell press 60', 'Low row 180', 'Seated dumbbell shoulder press 40', 'Lat pulldown 150',
+      'Lateral raise 17.5', 'Rope pushdown 40', 'Hammer curl 30', 'Face pull 45']);
+    expect(targets[3]).toEqual(['Leg press 90', 'Single-leg Romanian deadlift 53', 'Seated leg curl 60', 'Calf raise 35', 'Lateral raise 17.5']);
   });
 
   it('has an exercise for every planned movement', async () => {
@@ -60,9 +65,9 @@ describe('seed', () => {
     for (const m of planned) expect(movements).toContain(m);
   });
 
-  it('tags only bench press and squat as heavy, with the 2–3 min rest', async () => {
+  it('tags only bench press and box squat as heavy, with the 2–3 min rest', async () => {
     const heavy = (await db.exercises.toArray()).filter((e) => e.isHeavy);
-    expect(heavy.map((e) => e.movement).sort()).toEqual(['Bench press', 'Squat']);
+    expect(heavy.map((e) => e.movement).sort()).toEqual(['Bench press', 'Box squat']);
     expect(heavy.every((e) => e.defaultRestSec >= 120 && e.defaultRestSec <= 180)).toBe(true);
   });
 
@@ -113,5 +118,49 @@ describe('nextDay', () => {
     const days = await activeDays(db);
     await db.sessions.add({ id: 's1', dayId: days[0].id, startedAt: '2026-12-01T10:00:00Z' });
     expect((await nextDay(db))?.name).toBe(days[0].name);
+  });
+});
+
+describe('program update for a phone that already has the app', () => {
+  async function oldInstall() {
+    // What an install from before the tailored program looks like: the old program, a logged workout, no revision.
+    const old = new CoachDB(`test-${crypto.randomUUID()}`);
+    await ensureSeeded(old);
+    const p = (await old.programs.toArray())[0];
+    await old.programs.update(p.id, { name: 'Default 4-day upper/lower' });
+    for (const e of await old.exercises.toArray()) {
+      if (e.movement === 'Box squat') await old.exercises.update(e.id, { name: 'Squat', movement: 'Squat', cue: undefined });
+      if (e.movement === 'Low row') await old.exercises.update(e.id, { name: 'Seated row', movement: 'Seated row' });
+    }
+    const s = await old.settings.get('main');
+    delete s!.programRevision;
+    await old.settings.put({ ...s!, mainLifts: ['Bench press', 'Squat'], unit: 'kg' }, 'main');
+    const day = (await activeDays(old))[0];
+    await old.sessions.add({ id: 'old', dayId: day.id, startedAt: '2026-12-01T10:00:00Z', finishedAt: '2026-12-01T11:00:00Z' });
+    return old;
+  }
+
+  it('switches to the tailored program once and keeps the old one and its workouts', async () => {
+    const old = await oldInstall();
+    expect(await ensureProgramRevision(old)).toBe(true);
+    const programs = await old.programs.toArray();
+    expect(programs.map((p) => `${p.name}${p.active ? ' (active)' : ''}`).sort())
+      .toEqual([`${PROGRAM_NAME} (active)`, 'Default 4-day upper/lower']);
+    expect((await activeDays(old))[1].blocks[0].items[0]).toMatchObject({ movement: 'Box squat', targetWeight: 185 });
+    expect(await old.sessions.get('old')).toBeDefined();
+    // Next up starts the new rotation, and settings the user changed stay.
+    expect((await nextDay(old))?.name).toBe('Upper A (bench focus)');
+    expect(await getSettings(old)).toMatchObject({ unit: 'kg', mainLifts: DEFAULT_SETTINGS.mainLifts });
+    const movements = (await old.exercises.toArray()).map((e) => e.movement);
+    expect(movements).toEqual(expect.arrayContaining(['Box squat', 'Low row', 'Squat', 'Seated row']));
+
+    expect(await ensureProgramRevision(old)).toBe(false);
+    expect(await old.programs.count()).toBe(2);
+    await old.delete();
+  });
+
+  it('does nothing on a fresh install', async () => {
+    expect(await ensureProgramRevision(db)).toBe(false);
+    expect(await db.programs.count()).toBe(1);
   });
 });

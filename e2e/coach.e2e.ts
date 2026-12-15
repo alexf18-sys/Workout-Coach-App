@@ -46,3 +46,12 @@ test('keeping the current plan changes nothing, and Settings has the Claude key 
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByLabel('Anthropic API key')).toBeVisible();
 });
+
+test('the program starts at the current working weights', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('heading', { name: 'Bench press' })).toBeVisible();
+  await expect(page.getByLabel('Weight (lb)', { exact: true })).toHaveValue('145');
+  await expect(page.getByLabel('Reps', { exact: true })).toHaveValue('4');
+});

@@ -36,8 +36,10 @@ test("picking a gym on Today swaps in that gym's machine version", async ({ page
   await page.getByRole('button', { name: 'Start' }).click();
   await page.locator('.chip', { hasText: 'Downtown plate machine' }).click();
   await expect(page.getByRole('heading', { name: 'Lat pulldown (Downtown plate machine)' })).toBeVisible();
+  // Starts at the planned 160 and steps by this machine's 10.
+  await expect(page.getByLabel('Weight (lb)', { exact: true })).toHaveValue('160');
   await page.getByRole('button', { name: 'More Weight (lb)' }).click();
-  await expect(page.getByLabel('Weight (lb)', { exact: true })).toHaveValue('10');
+  await expect(page.getByLabel('Weight (lb)', { exact: true })).toHaveValue('170');
 });
 
 test('edits a day: rename, add a block, reorder days', async ({ page }) => {

@@ -33,11 +33,11 @@ describe('program editing', () => {
   });
 
   it('renames a movement in every exercise version and every day', async () => {
-    await db.exercises.add(blankExercise('Seated row', 'someGym'));
-    await renameMovement(db, 'Seated row', 'Cable row');
+    await db.exercises.add(blankExercise('Low row', 'someGym'));
+    await renameMovement(db, 'Low row', 'Cable row');
     expect(await db.exercises.where('movement').equals('Cable row').count()).toBe(2);
     const planned = (await activeDays(db)).flatMap((d) => d.blocks.flatMap((b) => b.items.map((i) => i.movement)));
-    expect(planned).not.toContain('Seated row');
+    expect(planned).not.toContain('Low row');
     expect(planned.filter((m) => m === 'Cable row')).toHaveLength(2);
   });
 
