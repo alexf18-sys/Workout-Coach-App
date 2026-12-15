@@ -9,6 +9,7 @@ import Finish from './screens/Finish';
 import History from './screens/History';
 import Progress from './screens/Progress';
 import Body from './screens/Body';
+import Coach from './screens/Coach';
 import Onboarding from './screens/Onboarding';
 import PlanCompare from './screens/PlanCompare';
 import AfterWorkout from './screens/AfterWorkout';
@@ -20,11 +21,12 @@ import { getSettings } from './db/queries';
 import { useTheme } from './theme';
 import { ProfileSwitcher } from './screens/People';
 
-type Tab = 'today' | 'history' | 'body' | 'progress' | 'program' | 'settings';
+type Tab = 'today' | 'history' | 'body' | 'coach' | 'progress' | 'program' | 'settings';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'today', label: 'Today' },
   { id: 'history', label: 'History' },
   { id: 'body', label: 'Body' },
+  { id: 'coach', label: 'Coach' },
   { id: 'progress', label: 'Progress' },
   { id: 'program', label: 'Program' },
 ];
@@ -83,6 +85,7 @@ export default function App() {
           onEditGoals={editGoals} onReplan={(plan, reason) => setOverlay({ kind: 'compare', plan, reason })} />}
         {tab === 'history' && <History />}
         {tab === 'body' && <Body />}
+        {tab === 'coach' && <Coach onSettings={() => setTab('settings')} />}
         {tab === 'progress' && <Progress />}
         {tab === 'program' && <ProgramScreen />}
         {tab === 'settings' && <SettingsScreen onEditGoals={() => editGoals(profile.value!)} />}

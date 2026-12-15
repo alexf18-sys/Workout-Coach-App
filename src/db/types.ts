@@ -29,6 +29,7 @@ export interface PlannedExercise {
   targetRir: number;         // reps in reserve to aim for
   restSec?: number;          // overrides the exercise default
   lightOption?: string;
+  coachWeight?: { weight: number; unit: Unit; at: string }; // Added: a weight accepted from the coach chat, used next session
 }
 
 export interface Block { letter: string; items: PlannedExercise[]; roundRestSec: number; }
@@ -144,3 +145,14 @@ export type PlanAction =
   | { type: 'remove-set'; movement: string }
   | { type: 'easy-week' }
   | { type: 'none' };
+
+/** Added: one message in the coach chat. */
+export interface CoachMessage {
+  id: string;
+  at: string;
+  role: 'user' | 'coach';
+  text: string;
+  changes?: WeightChange[];   // weights the coach proposed; applied only when the user accepts
+  decided?: 'accepted' | 'skipped';
+}
+export interface WeightChange { movement: string; weight: number; unit: Unit; reason: string }
