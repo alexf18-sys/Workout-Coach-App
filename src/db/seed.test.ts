@@ -97,7 +97,7 @@ describe('seed', () => {
 
   it('opens a table for every record type', () => {
     expect(db.tables.map((t) => t.name).sort()).toEqual([
-      'bodyLogs', 'days', 'exercises', 'goalProfile', 'gyms', 'planChanges', 'programs', 'sessions', 'setLogs', 'settings',
+      'bodyLogs', 'coachMessages', 'days', 'exercises', 'goalProfile', 'gyms', 'planChanges', 'programs', 'sessions', 'setLogs', 'settings',
     ]);
   });
 });
