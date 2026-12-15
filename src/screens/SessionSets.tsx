@@ -28,6 +28,7 @@ export default function SessionSets({ sessionId }: { sessionId: string }) {
               <button key={s.id} className="set-row" onClick={() => setEditing(s.id)} aria-label={`Edit set ${i + 1}`}>
                 <span className="muted">{i + 1}</span>
                 <span>{s.weight} {s.unit} × {s.reps}</span>
+                {s.isWarmup && <span className="tag">warm-up</span>}
                 <span className="muted">{s.rir === 4 ? '4+' : s.rir} left</span>
                 {s.note && <span className="set-note">{s.note}</span>}
               </button>
@@ -43,6 +44,7 @@ function SetEditor({ set, onClose }: { set: SetLog; onClose: () => void }) {
   const [reps, setReps] = useState(String(set.reps));
   const [rir, setRir] = useState<SetLog['rir']>(set.rir);
   const [note, setNote] = useState(set.note ?? '');
+  const [isWarmup, setIsWarmup] = useState(set.isWarmup);
 
   async function save() {
     await updateSet(db, set.id, {
@@ -50,6 +52,7 @@ function SetEditor({ set, onClose }: { set: SetLog; onClose: () => void }) {
       reps: Math.max(0, Math.round(Number(reps) || 0)),
       rir,
       note: note.trim() || undefined,
+      isWarmup,
     });
     onClose();
   }
@@ -70,6 +73,10 @@ function SetEditor({ set, onClose }: { set: SetLog; onClose: () => void }) {
             onClick={() => setRir(r)}>{r === 4 ? '4+' : r}</button>
         ))}
       </div>
+      <label className="toggle">
+        <span>Warm-up set (left out of progress)</span>
+        <input type="checkbox" checked={isWarmup} onChange={(e) => setIsWarmup(e.target.checked)} />
+      </label>
       <input className="note" placeholder="Note (optional)" value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} />
       <div className="editor-buttons">
         <button className="danger" onClick={async () => { await deleteSet(db, set.id); onClose(); }}>Delete</button>

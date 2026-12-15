@@ -4,6 +4,10 @@ import { db } from '../db/db';
 import { activeDays, nextDay } from '../db/queries';
 import { openSession, startSession } from '../workout/session';
 import BlockList from './BlockList';
+import { getSettings } from '../db/queries';
+import { decideEasyWeek, easyWeekActive, easyWeekSuggestion } from '../coach/queries';
+
+const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
 export default function Today({ onOpenWorkout }: { onOpenWorkout: (sessionId: string) => void }) {
   const next = useLiveQuery(() => nextDay(db));
@@ -15,6 +19,10 @@ export default function Today({ onOpenWorkout }: { onOpenWorkout: (sessionId: st
     return { session: s, day: s && await db.days.get(s.dayId) };
   });
   const [gymId, setGymId] = useState<string>();
+  const coach = useLiveQuery(async () => ({
+    suggestion: await easyWeekSuggestion(db, new Date()),
+    easyUntil: (await getSettings(db)).easyWeekUntil,
+  }));
   if (!days || !gyms || !open) return null;
   const day = days.find((d) => d.id === dayId) ?? next;
   if (!day) return <p className="muted">No days in the program yet. Add one under Program.</p>;
@@ -32,6 +40,19 @@ export default function Today({ onOpenWorkout }: { onOpenWorkout: (sessionId: st
   const chosenGym = gymId ?? gyms[0]?.id;
   return (
     <>
+      {coach?.easyUntil && easyWeekActive(coach.easyUntil, new Date()) && (
+        <p className="easy small">Easy week until {dateFmt.format(new Date(coach.easyUntil))}: same weights, half the sets.</p>
+      )}
+      {coach?.suggestion && (
+        <section className="card suggestion" aria-label="Suggestion">
+          <h2>Time for an easy week?</h2>
+          <p className="small">{coach.suggestion} Same weights, half the sets for 7 days.</p>
+          <div className="log-row">
+            <button className="primary compact" onClick={() => decideEasyWeek(db, coach.suggestion!, true)}>Accept</button>
+            <button className="secondary" onClick={() => decideEasyWeek(db, coach.suggestion!, false)}>Skip</button>
+          </div>
+        </section>
+      )}
       <label className="field">
         <span className="muted">{day.id === next?.id ? 'Next up' : 'Instead of the next day'}</span>
         <select aria-label="Day" value={day.id} onChange={(e) => setDayId(e.target.value)}>

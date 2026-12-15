@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { getSettings, updateSettings } from '../db/queries';
+import { easyWeekActive } from '../coach/queries';
 import type { Settings } from '../db/types';
 
 const REST_FIELDS: { key: keyof Settings; label: string }[] = [
@@ -12,7 +13,8 @@ const REST_FIELDS: { key: keyof Settings; label: string }[] = [
 
 export default function SettingsScreen() {
   const s = useLiveQuery(() => getSettings(db));
-  if (!s) return null;
+  const movements = useLiveQuery(async () => [...new Set((await db.exercises.toArray()).map((e) => e.movement))].sort());
+  if (!s || !movements) return null;
   const save = (patch: Partial<Settings>) => updateSettings(db, patch);
 
   return (
@@ -55,6 +57,28 @@ export default function SettingsScreen() {
           <input type="checkbox" checked={s.keepAwake} onChange={(e) => save({ keepAwake: e.target.checked })} />
         </label>
       </section>
+
+      <section className="card">
+        <h2>Main lifts</h2>
+        <p className="muted small">Pick 5–6. They get a monthly best-set check, and 2 stalling suggests an easy week.</p>
+        <div className="muscle-chips">
+          {movements.map((m) => {
+            const on = s.mainLifts.includes(m);
+            return (
+              <button key={m} aria-pressed={on} className={on ? 'active' : ''}
+                onClick={() => save({ mainLifts: on ? s.mainLifts.filter((x) => x !== m) : [...s.mainLifts, m] })}>{m}</button>
+            );
+          })}
+        </div>
+      </section>
+
+      {easyWeekActive(s.easyWeekUntil, new Date()) && (
+        <section className="card">
+          <h2>Easy week</h2>
+          <p className="muted small">On until {new Date(s.easyWeekUntil!).toLocaleDateString()}.</p>
+          <button className="secondary wide" onClick={() => save({ easyWeekUntil: undefined })}>End easy week now</button>
+        </section>
+      )}
 
       <p className="muted small">Export and import arrive in Milestone 7.</p>
     </>

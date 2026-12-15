@@ -2,10 +2,10 @@ import { useState } from 'react';
 import Today from './screens/Today';
 import ProgramScreen from './screens/Program';
 import SettingsScreen from './screens/Settings';
-import Placeholder from './screens/Placeholder';
 import Workout from './screens/Workout';
 import Finish from './screens/Finish';
 import History from './screens/History';
+import Progress from './screens/Progress';
 
 type Tab = 'today' | 'history' | 'progress' | 'program' | 'settings';
 const TABS: { id: Tab; label: string }[] = [
@@ -41,7 +41,7 @@ export default function App() {
       <main className="content">
         {tab === 'today' && <Today onOpenWorkout={(id) => setWorkout({ id, screen: 'log' })} />}
         {tab === 'history' && <History />}
-        {tab === 'progress' && <Placeholder text="Charts and bests arrive in Milestone 7." />}
+        {tab === 'progress' && <Progress />}
         {tab === 'program' && <ProgramScreen />}
         {tab === 'settings' && <SettingsScreen />}
       </main>
