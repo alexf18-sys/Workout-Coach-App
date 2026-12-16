@@ -13,6 +13,7 @@ import '@fontsource/barlow-condensed/latin-700.css';
 import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
 import { activeProfile } from './profiles';
+import { importHealthText, lastSync } from './data/healthSync';
 
 // Load a new version as soon as it is deployed. A home-screen app on iPhone often resumes
 // without reloading, so also check for an update each time the app comes back to the front.
@@ -31,6 +32,12 @@ navigator.storage?.persist?.();
 
 // People added later start the program without the first person's working weights.
 ensureSeeded(db, activeProfile().id === 'main').then(() => ensureProgramRevision(db)).then(async () => {
-  applyTheme((await getSettings(db)).theme);
+  const settings = await getSettings(db);
+  applyTheme(settings.theme);
+  // Opened by the Apple Health shortcut: save its values, then drop them from the address.
+  if (location.hash.startsWith('#health')) {
+    lastSync.message = await importHealthText(db, decodeURIComponent(location.hash), settings.unit);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 });

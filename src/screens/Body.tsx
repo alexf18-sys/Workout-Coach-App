@@ -5,6 +5,7 @@ import { db } from '../db/db';
 import { getSettings, updateSettings } from '../db/queries';
 import type { BodyLog, BodyTargets, Unit } from '../db/types';
 import Import from './Import';
+import HealthSync from './HealthSync';
 import {
   bodyFatFor, cmFrom, cmTo, dayKey, kgFrom, kgTo, lengthUnit, saveBodyDay, sevenDayAverage, type BodyField,
 } from '../body/body';
@@ -47,6 +48,7 @@ export default function Body() {
   return (
     <>
       <CheckIn logs={logs} unit={u} targets={t} />
+      <HealthSync unit={u} />
       <Week logs={logs} targets={t} />
       <section className="card">
         <div className="card-head"><h2>Trends</h2></div>
