@@ -52,3 +52,21 @@ test('imports a daily CSV and a Strong workout CSV', async ({ page }) => {
   await page.getByRole('button', { name: 'Today' }).click();
   await expect(page.getByRole('heading', { name: 'Upper A (bench focus)' })).toBeVisible();
 });
+
+test('Apple Health values come in from the shortcut link and from the clipboard', async ({ page, context }) => {
+  await open(page);
+  // The shortcut opens the app's #health link: values are saved and the Body tab opens.
+  await page.goto('about:blank');
+  await page.goto('/#health?weight=181.4&unit=lb&steps=8,432&rhr=56');
+  await expect(page.getByRole('status').filter({ hasText: 'Synced weight, steps, resting heart rate from Apple Health for today.' })).toBeVisible();
+  await expect(page).not.toHaveURL(/#health/);
+  await expect(page.locator('.body-list')).toContainText('181.4 lb');
+  await expect(page.locator('.body-list')).toContainText('8,432 steps');
+
+  // Or the shortcut copies the same text, and Paste brings it in.
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate(() => navigator.clipboard.writeText('weight=180.6&unit=lb&sleep=7.5'));
+  await page.getByRole('button', { name: '2. Paste Health data' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Synced weight, sleep from Apple Health for today.' })).toBeVisible();
+  await expect(page.locator('.body-list')).toContainText('180.6 lb');
+});

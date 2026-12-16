@@ -20,6 +20,7 @@ import type { GeneratedPlan } from './coach/generate';
 import { getSettings } from './db/queries';
 import { useTheme } from './theme';
 import { ProfileSwitcher } from './screens/People';
+import { lastSync } from './data/healthSync';
 
 type Tab = 'today' | 'history' | 'body' | 'coach' | 'progress' | 'program' | 'settings';
 const TABS: { id: Tab; label: string }[] = [
@@ -37,7 +38,7 @@ type Overlay =
   | { kind: 'note'; suggestion: Suggestion };
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<Tab>(lastSync.message ? 'body' : 'today');
   const [workout, setWorkout] = useState<{ id: string; screen: 'log' | 'finish' }>();
   const [overlay, setOverlay] = useState<Overlay>();
   const [firstRun, setFirstRun] = useState<'unknown' | 'active' | 'done'>('unknown');

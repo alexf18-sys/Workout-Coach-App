@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { historyList } from '../workout/session';
 import SessionSets from './SessionSets';
+import { shortcutUrl, workoutForHealth, WORKOUT_SHORTCUT } from '../data/healthSync';
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
@@ -19,6 +20,11 @@ export default function History() {
         <h2>{open.dayName}</h2>
         <p className="muted small">{dateFmt.format(new Date(open.session.startedAt))}{open.gymName && ` · ${open.gymName}`} · {open.minutes} min</p>
         <SessionSets sessionId={open.session.id} />
+        {open.session.finishedAt && (
+          <button className="secondary wide" onClick={() => {
+            location.href = shortcutUrl(WORKOUT_SHORTCUT, workoutForHealth(open.session.startedAt, open.session.finishedAt!, open.dayName));
+          }}>Log to Apple Health</button>
+        )}
       </>
     );
   }
