@@ -77,7 +77,7 @@ button { cursor: pointer; }
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(env(safe-area-inset-top) + 8px) 16px 8px;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  background: var(--bg);
 }
 .topbar h1 { font-family: var(--display); font-size: 1.9rem; font-weight: 800; letter-spacing: .01em; line-height: 1; margin: 0; }
 .icon-btn { min-width: var(--tap); background: none; border: 0; font-size: 1.5rem; }
@@ -376,3 +376,27 @@ a.link { color: var(--accent-ink); display: inline-flex; align-items: center; mi
 .facts { margin: 12px 0 0; display: grid; gap: 8px; }
 .facts dd { margin: 0; }
 .facts dd::first-letter { text-transform: uppercase; }
+
+/* Today header: gym-floor photo in dark mode, brand blue in light mode, like the Claude app */
+.hero {
+  margin: -16px -16px 16px; padding: 18px 20px 22px; color: #fff;
+  background: linear-gradient(180deg, #0000 0, #0008 55%, #000 100%), url('/hero.jpg') center 40% / cover no-repeat, #000;
+}
+:root[data-theme='light'] .hero { background: linear-gradient(160deg, #2a55e8, #1f47d6 60%, #1838b0); }
+.hero-top { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 16px; align-items: center; }
+.hero-label { margin: 0 0 2px; font-size: 0.875rem; color: #ffffffc0; }
+.hero-title { font-size: clamp(2.4rem, 10vw, 3.2rem); line-height: 0.95; margin: 0; }
+.hero-sub { margin: 8px 0 0; color: #ffffffd0; }
+.plate { width: 112px; height: 112px; }
+.plate-rim { fill: #00000040; }
+.plate-track { fill: none; stroke: #ffffff2e; stroke-width: 10; }
+.plate-ring { fill: none; stroke: #fff; stroke-width: 10; stroke-dasharray: 289; stroke-dashoffset: 289; }
+:root:not([data-theme='light']) .plate-ring { stroke: #4d74ff; }
+.plate-num { fill: #fff; font-family: var(--display); font-weight: 800; font-size: 38px; }
+.plate-lbl { fill: #ffffffc0; font-size: 12px; font-weight: 600; }
+.hero-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.hero-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; color: #ffffffc0; }
+.hero-field select { width: 100%; min-width: 0; color: #fff; background: #ffffff1f; border: 1px solid #ffffff40; border-radius: 12px; font-size: 16px; }
+.hero-field select option { color: #0d1b2a; }
+.hero .primary { background: #fff; color: #0d1b2a; box-shadow: 0 6px 22px #0006; }
+:root:not([data-theme='light']) .hero .primary { background: var(--accent); color: #fff; box-shadow: 0 6px 22px var(--glow); }
