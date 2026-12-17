@@ -1,19 +1,19 @@
 import { useState } from 'react';
 import { db } from '../db/db';
 import type { Unit } from '../db/types';
-import { importFile } from '../data/imports';
+import { importFile, type ImportResult } from '../data/imports';
+import { importClaudeApp, parseClaudeText } from '../data/claudeApp';
 
 /** Brings in Apple Health exports and CSV files from other apps. Files are read on the phone. */
 export default function Import({ unit }: { unit: Unit }) {
   const [busy, setBusy] = useState<number>();
   const [msg, setMsg] = useState('');
 
-  const pick = async (file?: File) => {
-    if (!file) return;
+  const run = async (read: () => Promise<ImportResult>) => {
     setMsg('');
     setBusy(0);
     try {
-      const r = await importFile(db, file, unit, setBusy);
+      const r = await read();
       const parts = [
         r.days && `${r.days} day${r.days === 1 ? '' : 's'} of body data`,
         r.workouts && `${r.workouts} workout${r.workouts === 1 ? '' : 's'} (${r.sets} sets)`,
@@ -26,6 +26,12 @@ export default function Import({ unit }: { unit: Unit }) {
       setBusy(undefined);
     }
   };
+  const pick = (file?: File) => file && run(() => importFile(db, file, unit, setBusy));
+  const paste = () => run(async () => {
+    let text: string;
+    try { text = await navigator.clipboard.readText(); } catch { throw new Error('The clipboard could not be read. Tap Paste when your iPhone asks.'); }
+    return importClaudeApp(db, parseClaudeText(text));
+  });
 
   const picker = (label: string, accept: string) => (
     <label className={`file-pick${busy !== undefined ? ' disabled' : ''}`}>
@@ -39,6 +45,17 @@ export default function Import({ unit }: { unit: Unit }) {
     <section className="card">
       <h2>Import</h2>
       <p className="muted small">Files are read on this phone and never uploaded. Only daily totals are kept, and values you typed in yourself are never replaced.</p>
+
+      <h3 className="sub-head">Claude app</h3>
+      <p className="muted small">Moves workouts and body log entries from the Workout coach in the Claude app into the person picked at the top. Days already logged here are skipped, so it's safe to do again.</p>
+      <ol className="steps small">
+        <li>In the Claude app, open Workout coach, go to <b>Profile</b> and tap <b>Send to web app</b>.</li>
+        <li>Come back here and tap <b>Paste from Claude app</b>.</li>
+      </ol>
+      <button type="button" className="secondary wide" disabled={busy !== undefined}
+        onClick={() => void paste()}>Paste from Claude app</button>
+      <p className="muted small">If the Claude app saved a file instead, pick it here.</p>
+      {picker('Choose the saved file', '.json,application/json')}
 
       <h3 className="sub-head">Apple Health</h3>
       <p className="muted small">Weight, body fat, waist, steps, sleep, resting heart rate, active calories and protein from the last 12 months.</p>

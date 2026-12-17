@@ -3,6 +3,7 @@ import type { CoachDB } from '../db/db';
 import type { Exercise, SetLog, Unit } from '../db/types';
 import { CM_PER_IN, LB_PER_KG, saveBodyDay, type BodyField } from '../body/body';
 import { HealthParser } from './health';
+import { importClaudeApp, parseClaudeText } from './claudeApp';
 
 export interface ImportResult { days: number; workouts: number; sets: number; skipped: number; files: string[] }
 const empty = (): ImportResult => ({ days: 0, workouts: 0, sets: 0, skipped: 0, files: [] });
@@ -105,7 +106,7 @@ export async function importCsv(db: CoachDB, text: string, unit: Unit, out = emp
  * Workout CSVs: one row per set. Each date + workout name becomes a finished session. Exercises are
  * matched by name; unknown ones are added to the exercise list. Days already logged here are skipped.
  */
-async function importWorkouts(db: CoachDB, header: string[], rows: string[][], unit: Unit, out: ImportResult): Promise<ImportResult> {
+export async function importWorkouts(db: CoachDB, header: string[], rows: string[][], unit: Unit, out: ImportResult): Promise<ImportResult> {
   const col = (re: RegExp) => header.findIndex((h) => re.test(h));
   const cDate = col(/^(date|start_time|start time)$/i) >= 0 ? col(/^(date|start_time|start time)$/i) : col(/date|time/i);
   const cEnd = col(/^end_time$/i);
@@ -198,6 +199,7 @@ export async function importFile(db: CoachDB, file: File, unit: Unit, onProgress
   const name = file.name.toLowerCase();
   const out = empty();
   if (name.endsWith('.xml')) return importHealthStream(db, file, false, onProgress);
+  if (name.endsWith('.json')) return importClaudeApp(db, parseClaudeText(await file.text()));
   if (name.endsWith('.zip')) {
     const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
     if (head[0] !== 0x50 || head[1] !== 0x4b) throw new Error('This file is not a zip.');
