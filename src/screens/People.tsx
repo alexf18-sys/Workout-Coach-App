@@ -4,45 +4,29 @@ import { db } from '../db/db';
 import { getSettings } from '../db/queries';
 import { leaderboard } from '../coach/leaderboard';
 import {
-  activeProfile, addProfile, deleteProfile, renameProfile, switchProfile, useProfiles,
+  activeProfile, clearProfile, renameProfile, switchProfile, useProfiles,
 } from '../profiles';
 
-/** Top-bar button that shows who is training and lets them switch. Hidden with only one person. */
+/** Top-bar dropdown that shows who is training and switches to someone else. */
 export function ProfileSwitcher() {
   const profiles = useProfiles();
-  const [open, setOpen] = useState(false);
   const me = activeProfile();
-  if (profiles.length < 2) return null;
   return (
-    <>
-      <button className="who" aria-label={`Training: ${me.name}. Switch person`} onClick={() => setOpen(true)}>{me.name} ▾</button>
-      {open && (
-        <div className="sheet" role="dialog" aria-label="Who's training?">
-          <h2>Who's training?</h2>
-          <div className="sheet-list">
-            {profiles.map((p) => (
-              <button key={p.id} aria-current={p.id === me.id} onClick={() => (p.id === me.id ? setOpen(false) : switchProfile(p.id))}>
-                {p.name}{p.id === me.id ? ' ✓' : ''}
-              </button>
-            ))}
-          </div>
-          <button className="secondary wide" onClick={() => setOpen(false)}>Cancel</button>
-        </div>
-      )}
-    </>
+    <select className="who" aria-label="Who's training" value={me.id} onChange={(e) => switchProfile(e.target.value)}>
+      {profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+    </select>
   );
 }
 
-/** Settings card: add, rename, switch to and delete people. */
+/** Settings card: rename people, switch to them, and erase someone's data. */
 export function PeopleCard() {
   const profiles = useProfiles();
   const me = activeProfile();
-  const [name, setName] = useState('');
   const [confirm, setConfirm] = useState<string>();
   return (
     <section className="card">
       <h2>People</h2>
-      <p className="muted small">Each person has their own program, workouts, body log, settings and coach. Switch with the name at the top.</p>
+      <p className="muted small">Each person has their own program, workouts, body log, settings and coach on this phone. Pick who's training from the name at the top.</p>
       <ul className="people">
         {profiles.map((p) => (
           <li key={p.id}>
@@ -50,20 +34,14 @@ export function PeopleCard() {
               onBlur={(e) => renameProfile(p.id, e.target.value)} />
             {p.id === me.id ? <span className="muted small">Using now</span>
               : <button className="link" onClick={() => switchProfile(p.id)}>Switch</button>}
-            {profiles.length > 1 && (
-              <button className="link danger-text" onClick={async () => {
-                if (confirm !== p.id) { setConfirm(p.id); return; }
-                await deleteProfile(p.id);
-                setConfirm(undefined);
-              }}>{confirm === p.id ? `Delete ${p.name}'s data?` : 'Delete'}</button>
-            )}
+            <button className="link danger-text" onClick={async () => {
+              if (confirm !== p.id) { setConfirm(p.id); return; }
+              await clearProfile(p.id);
+              setConfirm(undefined);
+            }}>{confirm === p.id ? `Erase ${p.name}'s data?` : 'Erase'}</button>
           </li>
         ))}
       </ul>
-      <form className="add-person" onSubmit={(e) => { e.preventDefault(); addProfile(name); setName(''); }}>
-        <input aria-label="New person's name" placeholder="Name" value={name} maxLength={20} onChange={(e) => setName(e.target.value)} />
-        <button className="secondary" type="submit">Add person</button>
-      </form>
     </section>
   );
 }
