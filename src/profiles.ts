@@ -11,6 +11,8 @@ export interface Profile { id: string; name: string }
 const LIST = 'wc-profiles';
 const ACTIVE = 'wc-active-profile';
 const FIRST: Profile = { id: 'main', name: 'Me' };
+/** Most people one phone can hold. */
+export const MAX_PEOPLE = 10;
 const store = typeof localStorage === 'undefined' ? undefined : localStorage;
 
 export const dbName = (id: string) => (id === FIRST.id ? 'workout-coach' : `workout-coach-${id}`);
@@ -45,7 +47,8 @@ export function useProfiles(): Profile[] {
 
 const clean = (name: string) => name.trim().slice(0, 20);
 
-export function addProfile(name: string): Profile {
+export function addProfile(name: string): Profile | undefined {
+  if (listProfiles().length >= MAX_PEOPLE) return undefined;
   const p = { id: crypto.randomUUID().slice(0, 8), name: clean(name) || `Person ${listProfiles().length + 1}` };
   save([...listProfiles(), p]);
   return p;

@@ -4,45 +4,54 @@ import { db } from '../db/db';
 import { getSettings } from '../db/queries';
 import { leaderboard } from '../coach/leaderboard';
 import {
-  activeProfile, addProfile, deleteProfile, renameProfile, switchProfile, useProfiles,
+  activeProfile, addProfile, deleteProfile, MAX_PEOPLE, renameProfile, switchProfile, useProfiles,
 } from '../profiles';
 
-/** Top-bar button that shows who is training and lets them switch. Hidden with only one person. */
+const ADD = '__add';
+
+/** Top-bar dropdown: who is training, switch to someone else, or add a person at the bottom. */
 export function ProfileSwitcher() {
   const profiles = useProfiles();
-  const [open, setOpen] = useState(false);
   const me = activeProfile();
-  if (profiles.length < 2) return null;
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
   return (
     <>
-      <button className="who" aria-label={`Training: ${me.name}. Switch person`} onClick={() => setOpen(true)}>{me.name} ▾</button>
-      {open && (
-        <div className="sheet" role="dialog" aria-label="Who's training?">
-          <h2>Who's training?</h2>
-          <div className="sheet-list">
-            {profiles.map((p) => (
-              <button key={p.id} aria-current={p.id === me.id} onClick={() => (p.id === me.id ? setOpen(false) : switchProfile(p.id))}>
-                {p.name}{p.id === me.id ? ' ✓' : ''}
-              </button>
-            ))}
-          </div>
-          <button className="secondary wide" onClick={() => setOpen(false)}>Cancel</button>
-        </div>
+      <select className="who" aria-label="Who's training" value={me.id}
+        onChange={(e) => (e.target.value === ADD ? setAdding(true) : switchProfile(e.target.value))}>
+        {profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        {profiles.length < MAX_PEOPLE && <option value={ADD}>+ Add person</option>}
+      </select>
+      {adding && (
+        <>
+          <div className="sheet-backdrop" onClick={() => setAdding(false)} />
+          <form className="sheet" aria-label="Add a person" onSubmit={(e) => {
+            e.preventDefault();
+            const p = addProfile(name);
+            if (p) switchProfile(p.id);
+          }}>
+            <h2>Add a person</h2>
+            <p className="muted small">They get their own program, workouts and body log on this phone, and set it up on first open. {MAX_PEOPLE - profiles.length} of {MAX_PEOPLE} spots left.</p>
+            <input className="search" aria-label="Their name" placeholder="Name" value={name} maxLength={20} autoFocus
+              onChange={(e) => setName(e.target.value)} />
+            <button className="primary" type="submit">Add and switch</button>
+            <button className="secondary wide" type="button" onClick={() => setAdding(false)}>Cancel</button>
+          </form>
+        </>
       )}
     </>
   );
 }
 
-/** Settings card: add, rename, switch to and delete people. */
+/** Settings card: rename people, switch to them, and remove someone with their data. */
 export function PeopleCard() {
   const profiles = useProfiles();
   const me = activeProfile();
-  const [name, setName] = useState('');
   const [confirm, setConfirm] = useState<string>();
   return (
     <section className="card">
       <h2>People</h2>
-      <p className="muted small">Each person has their own program, workouts, body log, settings and coach. Switch with the name at the top.</p>
+      <p className="muted small">Each person has their own program, workouts, body log, settings and coach on this phone. Switch, or add someone (up to {MAX_PEOPLE}), from the name at the top.</p>
       <ul className="people">
         {profiles.map((p) => (
           <li key={p.id}>
@@ -55,15 +64,11 @@ export function PeopleCard() {
                 if (confirm !== p.id) { setConfirm(p.id); return; }
                 await deleteProfile(p.id);
                 setConfirm(undefined);
-              }}>{confirm === p.id ? `Delete ${p.name}'s data?` : 'Delete'}</button>
+              }}>{confirm === p.id ? `Remove ${p.name} and their data?` : 'Remove'}</button>
             )}
           </li>
         ))}
       </ul>
-      <form className="add-person" onSubmit={(e) => { e.preventDefault(); addProfile(name); setName(''); }}>
-        <input aria-label="New person's name" placeholder="Name" value={name} maxLength={20} onChange={(e) => setName(e.target.value)} />
-        <button className="secondary" type="submit">Add person</button>
-      </form>
     </section>
   );
 }

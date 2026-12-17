@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { open } from './helpers';
 
-test('a second person gets their own data, and the leaderboard compares everyone', async ({ page }) => {
+test('people are added from the dropdown, each get their own data, and the leaderboard compares everyone', async ({ page }) => {
   await open(page);
-  // One person: no switcher.
-  await expect(page.getByRole('button', { name: /Switch person/ })).toHaveCount(0);
+  // One person to start; adding someone is the last choice in the dropdown at the top.
+  const who = page.getByLabel("Who's training");
+  await expect(who.locator('option')).toHaveText(['Me', '+ Add person']);
 
   // Person 1 logs a workout.
   await page.getByRole('button', { name: 'Start' }).click();
@@ -16,17 +17,20 @@ test('a second person gets their own data, and the leaderboard compares everyone
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByLabel('Name of Me').fill('Sean');
   await page.getByLabel('Name of Me').blur();
-  for (const n of ['Alex', 'Sam']) {
-    await page.getByLabel("New person's name").fill(n);
-    await page.getByRole('button', { name: 'Add person' }).click();
+  for (const n of ['Sam', 'Alex']) {
+    await who.selectOption({ label: '+ Add person' });
+    await page.getByLabel('Their name').fill(n);
+    await page.getByRole('button', { name: 'Add and switch' }).click();
+    if (n === 'Sam') {
+      await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    }
   }
-  await page.getByRole('button', { name: 'Training: Sean. Switch person' }).click();
-  await page.getByRole('dialog', { name: "Who's training?" }).getByRole('button', { name: 'Alex' }).click();
 
   // Alex starts fresh: first-run questions, no history, blank weights.
   await expect(page.getByRole('heading', { name: 'What are your goals?' })).toBeVisible();
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Training: Alex. Switch person' })).toBeVisible();
+  await expect(who.locator('option:checked')).toHaveText('Alex');
+  await expect(who.locator('option')).toHaveText(['Sean', 'Sam', 'Alex', '+ Add person']);
   await page.getByRole('button', { name: 'History' }).click();
   await expect(page.getByText('No workouts yet.')).toBeVisible();
 
@@ -38,14 +42,13 @@ test('a second person gets their own data, and the leaderboard compares everyone
   await expect(page.locator('.standings')).toContainText('Alex (you)');
 
   // Back to Sean: his workout is still there.
-  await page.getByRole('button', { name: 'Training: Alex. Switch person' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Sean' }).click();
+  await who.selectOption({ label: 'Sean' });
   await page.getByRole('button', { name: 'History' }).click();
   await expect(page.getByText(/1 sets/)).toBeVisible();
 
-  // Deleting a person asks once more first.
+  // Removing a person asks once more first.
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.locator('.people li', { hasText: 'Switch' }).last().getByRole('button', { name: 'Delete' }).click();
-  await page.getByRole('button', { name: "Delete Sam's data?" }).click();
+  await page.locator('.people li', { hasText: 'Switch' }).first().getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Remove Sam and their data?' }).click();
   await expect(page.locator('.people li')).toHaveCount(2);
 });
