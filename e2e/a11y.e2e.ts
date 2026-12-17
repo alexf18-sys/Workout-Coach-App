@@ -55,6 +55,11 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.getByRole('tab', { name: tab }).click();
       await check(page, `program ${tab}`);
     }
+    await page.getByRole('tab', { name: 'Exercises' }).click();
+    await page.getByRole('tab', { name: 'Classes & stretch' }).click();
+    await check(page, 'classes & stretch');
+    await page.getByRole('button', { name: /^Open / }).first().click();
+    await check(page, 'stretch detail');
     await page.getByRole('button', { name: 'Settings' }).click();
     await check(page, 'settings');
   });

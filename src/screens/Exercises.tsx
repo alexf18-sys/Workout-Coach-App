@@ -5,6 +5,7 @@ import type { Exercise, Muscle } from '../db/types';
 import { blankExercise, renameMovement } from '../program/edit';
 import { NumField } from './Program';
 import { CATALOG, type CatalogEntry } from '../coach/catalog';
+import MobilityView from './Mobility';
 
 const MUSCLES: Muscle[] = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms', 'quads', 'hamstrings', 'glutes', 'calves', 'core'];
 const EQUIPMENT: Exercise['equipment'][] = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight'];
@@ -19,6 +20,20 @@ export const formVideos = (movement: string) =>
   `https://www.youtube.com/results?search_query=${encodeURIComponent(`${movement} exercise form`)}`;
 
 export default function ExercisesView() {
+  const [tab, setTab] = useState<'lifts' | 'mobility'>('lifts');
+  return (
+    <>
+      <div className="segmented inner" role="tablist" aria-label="Library">
+        {([['lifts', 'Lifts'], ['mobility', 'Classes & stretch']] as const).map(([v, label]) => (
+          <button key={v} role="tab" aria-selected={tab === v} className={tab === v ? 'active' : ''} onClick={() => setTab(v)}>{label}</button>
+        ))}
+      </div>
+      {tab === 'lifts' ? <LiftsView /> : <MobilityView />}
+    </>
+  );
+}
+
+function LiftsView() {
   const data = useLiveQuery(async () => ({ exercises: await db.exercises.toArray(), gyms: await db.gyms.toArray() }));
   const [editing, setEditing] = useState<Exercise>();
   const [q, setQ] = useState('');
